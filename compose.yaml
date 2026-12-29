@@ -1,0 +1,33 @@
+
+
+services:
+  php:
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+    container_name: manabi_php
+    ports:
+      - "8081:8000"
+    volumes:
+      - ./app:/app
+      - composer_data:/root/.composer
+    working_dir: /app
+    environment:
+      APP_ENV: dev
+      DATABASE_URL: "sqlite:////app/var/data.db"
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.manabi.rule=Host(`manabi-local`)"
+      - "traefik.http.routers.manabi.entrypoints=websecure"
+      - "traefik.http.routers.manabi.tls=true"
+      - "traefik.http.services.manabi.loadbalancer.server.port=8000"
+    networks:
+      - default
+      - proxy
+
+volumes:
+  composer_data:
+
+networks:
+  proxy:
+    external: true
