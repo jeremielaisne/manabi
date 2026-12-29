@@ -1,4 +1,6 @@
 {
+    "name": "jeremielaisne/manabi",
+    "description": "Application éducative multilingue et musicale",
     "type": "project",
     "license": "proprietary",
     "minimum-stability": "stable",
