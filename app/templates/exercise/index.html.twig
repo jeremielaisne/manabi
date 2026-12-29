@@ -1,0 +1,49 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Exercise index{% endblock %}
+
+{% block body %}
+    <h1>Exercise index</h1>
+
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Id</th>
+                <th>Title</th>
+                <th>Type</th>
+                <th>Instruction</th>
+                <th>Question</th>
+                <th>Choices</th>
+                <th>CorrectAnswer</th>
+                <th>Explanation</th>
+                <th>Position</th>
+                <th>actions</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for exercise in exercises %}
+            <tr>
+                <td>{{ exercise.id }}</td>
+                <td>{{ exercise.title }}</td>
+                <td>{{ exercise.type }}</td>
+                <td>{{ exercise.instruction }}</td>
+                <td>{{ exercise.question }}</td>
+                <td>{{ exercise.choices ? exercise.choices|json_encode : '' }}</td>
+                <td>{{ exercise.correctAnswer ? exercise.correctAnswer|json_encode : '' }}</td>
+                <td>{{ exercise.explanation }}</td>
+                <td>{{ exercise.position }}</td>
+                <td>
+                    <a href="{{ path('app_exercise_show', {'id': exercise.id}) }}">show</a>
+                    <a href="{{ path('app_exercise_edit', {'id': exercise.id}) }}">edit</a>
+                </td>
+            </tr>
+        {% else %}
+            <tr>
+                <td colspan="10">no records found</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+
+    <a href="{{ path('app_exercise_new') }}">Create new</a>
+{% endblock %}

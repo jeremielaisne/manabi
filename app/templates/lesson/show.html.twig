@@ -55,6 +55,37 @@
                 </section>
             {% endif %}
 
+            <section class="lesson-section lesson-exercises">
+                <div class="exercises-header">
+                    <div>
+                        <h2>🧠 Exercices</h2>
+                        <p>Teste tes connaissances avec ces exercices.</p>
+                    </div>
+
+                    <a href="{{ path('app_exercise_new', {lesson: lesson.id}) }}"
+                    class="card-action">
+                        + Ajouter un exercice
+                    </a>
+                </div>
+
+                {% if exercises is not empty %}
+                    <div class="exercises-list">
+                        {% for exercise in exercises %}
+                            <a href="{{ path('app_exercise_show', {id: exercise.id}) }}"
+                            class="exercise-link">
+                                <div>
+                                    <strong>{{ exercise.title }}</strong>
+                                    <span>{{ exercise.type }}</span>
+                                </div>
+                                <span>→</span>
+                            </a>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p>Aucun exercice pour le moment.</p>
+                {% endif %}
+            </section>
+
             {% if not lesson.introduction and not lesson.content and not lesson.examples and not lesson.summary %}
                 <p>Cette leçon ne contient pas encore de contenu.</p>
             {% endif %}

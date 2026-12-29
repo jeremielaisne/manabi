@@ -65,6 +65,7 @@ final class LessonController extends AbstractController
         $course = $lesson->getCourse();
 
         $lessons = $course->getLessons()->toArray();
+        $exercises = $lesson->getExercises();
 
         // Trier les leçons par ordre de position
         usort($lessons, fn($a, $b) => $a->getPosition() <=> $b->getPosition());
@@ -74,6 +75,7 @@ final class LessonController extends AbstractController
         return $this->render('lesson/show.html.twig', [
             'lesson' => $lesson,
             'course' => $course,
+            'exercises' => $exercises,
             'previousLesson' => $lessons[$currentIndex - 1] ?? null,
             'nextLesson' => $lessons[$currentIndex + 1] ?? null,
         ]);
