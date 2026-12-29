@@ -1,45 +1,60 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Subject index{% endblock %}
+{% block title %}Mes matières - Manabi{% endblock %}
 
 {% block body %}
-    <h1>Subject index</h1>
+    <section class="page-heading">
+        <div>
+            <span class="eyebrow">MON APPRENTISSAGE</span>
+            <h1>Mes matières</h1>
+            <p>Explore tes matières et progresse à ton rythme.</p>
+        </div>
 
-    <table class="table">
-        <thead>
-            <tr>
-                <th>Id</th>
-                <th>Name</th>
-                <th>Slug</th>
-                <th>Description</th>
-                <th>Icon</th>
-                <th>IsActive</th>
-                <th>CreatedAt</th>
-                <th>actions</th>
-            </tr>
-        </thead>
-        <tbody>
+        <a href="{{ path('app_subject_new') }}" class="btn-primary">
+            + Nouvelle matière
+        </a>
+    </section>
+
+    <section class="subject-grid">
         {% for subject in subjects %}
-            <tr>
-                <td>{{ subject.id }}</td>
-                <td>{{ subject.name }}</td>
-                <td>{{ subject.slug }}</td>
-                <td>{{ subject.description }}</td>
-                <td>{{ subject.icon }}</td>
-                <td>{{ subject.isActive ? 'Yes' : 'No' }}</td>
-                <td>{{ subject.createdAt ? subject.createdAt|date('Y-m-d H:i:s') : '' }}</td>
-                <td>
-                    <a href="{{ path('app_subject_show', {'id': subject.id}) }}">show</a>
-                    <a href="{{ path('app_subject_edit', {'id': subject.id}) }}">edit</a>
-                </td>
-            </tr>
-        {% else %}
-            <tr>
-                <td colspan="8">no records found</td>
-            </tr>
-        {% endfor %}
-        </tbody>
-    </table>
+            <article class="subject-card">
+                <div class="subject-card-top">
+                    <span class="subject-icon">
+                        {{ subject.icon ?: '📚' }}
+                    </span>
 
-    <a href="{{ path('app_subject_new') }}">Create new</a>
+                    {% if subject.isActive %}
+                        <span class="status-active">Active</span>
+                    {% else %}
+                        <span class="status-inactive">Inactive</span>
+                    {% endif %}
+                </div>
+
+                <h2>{{ subject.name }}</h2>
+
+                <p class="subject-description">
+                    {{ subject.description ?: 'Aucune description pour le moment.' }}
+                </p>
+
+                <div class="subject-card-footer">
+                    <a href="{{ path('app_subject_show', {id: subject.id}) }}">
+                        Découvrir →
+                    </a>
+                    <a href="{{ path('app_subject_edit', {id: subject.id}) }}"
+                       class="edit-link">
+                        Modifier
+                    </a>
+                </div>
+            </article>
+        {% else %}
+            <div class="empty-state">
+                <span class="subject-arrow">›</span>
+                <h2>Pas encore de matière</h2>
+                <p>Commence par créer ta première matière d'apprentissage.</p>
+                <a href="{{ path('app_subject_new') }}" class="btn-primary">
+                    Créer ma première matière
+                </a>
+            </div>
+        {% endfor %}
+    </section>
 {% endblock %}

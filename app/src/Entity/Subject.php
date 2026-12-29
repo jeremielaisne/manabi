@@ -2,7 +2,10 @@
 
 namespace App\Entity;
 
+use App\Entity\Course;
 use App\Repository\SubjectRepository;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
@@ -31,6 +34,19 @@ class Subject
 
     #[ORM\Column]
     private ?\DateTimeImmutable $createdAt = null;
+
+    #[ORM\ManyToOne(inversedBy: 'subjects')]
+    #[ORM\JoinColumn(nullable: false)]
+    private ?LearningDomain $learningDomain = null;
+
+    #[ORM\OneToMany(mappedBy: 'subject', targetEntity: Course::class)]
+    private Collection $courses;
+
+    public function __construct()
+    {
+        $this->createdAt = new \DateTimeImmutable();
+        $this->courses = new ArrayCollection();
+    }
 
     public function getId(): ?int
     {
@@ -105,6 +121,47 @@ class Subject
     public function setCreatedAt(\DateTimeImmutable $createdAt): static
     {
         $this->createdAt = $createdAt;
+
+        return $this;
+    }
+
+    public function getLearningDomain(): ?LearningDomain
+    {
+        return $this->learningDomain;
+    }
+
+    public function setLearningDomain(?LearningDomain $learningDomain): static
+    {
+        $this->learningDomain = $learningDomain;
+
+        return $this;
+    }
+
+    /**
+     * @return Collection<int, Course>
+     */
+    public function getCourses(): Collection
+    {
+        return $this->courses;
+    }
+
+    public function addCourse(Course $course): static
+    {
+        if (!$this->courses->contains($course)) {
+            $this->courses->add($course);
+            $course->setSubject($this);
+        }
+
+        return $this;
+    }
+
+    public function removeCourse(Course $course): static
+    {
+        if ($this->courses->removeElement($course)) {
+            if ($course->getSubject() === $this) {
+                $course->setSubject(null);
+            }
+        }
 
         return $this;
     }

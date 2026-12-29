@@ -1,0 +1,91 @@
+
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ lesson.title }} - Manabi{% endblock %}
+
+{% block body %}
+    <div class="lesson-page">
+
+        <div class="lesson-breadcrumb">
+            <a href="{{ path('app_dashboard') }}">Accueil</a>
+            <span>›</span>
+            <a href="{{ path('app_subject_show', {id: course.subject.id}) }}">
+                {{ course.subject.name }}
+            </a>
+            <span>›</span>
+            <a href="{{ path('app_course_show', {id: course.id}) }}">
+                {{ course.title }}
+            </a>
+            <span>›</span>
+            <span>{{ lesson.title }}</span>
+        </div>
+
+        <div class="lesson-header">
+            <span class="subject-domain">{{ course.subject.name }}</span>
+            <h1>{{ lesson.title }}</h1>
+            <p>Leçon {{ lesson.position }} · {{ course.title }}</p>
+        </div>
+
+        <div class="lesson-sections">
+            {% if lesson.introduction %}
+                <section class="lesson-section lesson-introduction">
+                    <h2>🎯 Introduction</h2>
+                    <div>{{ lesson.introduction|nl2br }}</div>
+                </section>
+            {% endif %}
+
+            {% if lesson.content %}
+                <section class="lesson-section">
+                    <h2>📖 Le cours</h2>
+                    <div>{{ lesson.content|nl2br }}</div>
+                </section>
+            {% endif %}
+
+            {% if lesson.examples %}
+                <section class="lesson-section lesson-examples">
+                    <h2>💡 Exemples</h2>
+                    <div>{{ lesson.examples|nl2br }}</div>
+                </section>
+            {% endif %}
+
+            {% if lesson.summary %}
+                <section class="lesson-section lesson-summary">
+                    <h2>📝 À retenir</h2>
+                    <div>{{ lesson.summary|nl2br }}</div>
+                </section>
+            {% endif %}
+
+            {% if not lesson.introduction and not lesson.content and not lesson.examples and not lesson.summary %}
+                <p>Cette leçon ne contient pas encore de contenu.</p>
+            {% endif %}
+
+        </div>
+        <div class="lesson-navigation">
+            {% if previousLesson %}
+                <a href="{{ path('app_lesson_show', {id: previousLesson.id}) }}"
+                   class="lesson-nav-link">
+                    ← Leçon précédente
+                    <strong>{{ previousLesson.title }}</strong>
+                </a>
+            {% else %}
+                <span></span>
+            {% endif %}
+
+            {% if nextLesson %}
+                <a href="{{ path('app_lesson_show', {id: nextLesson.id}) }}"
+                   class="lesson-nav-link lesson-nav-next">
+                    Leçon suivante →
+                    <strong>{{ nextLesson.title }}</strong>
+                </a>
+            {% else %}
+                <a href="{{ path('app_course_show', {id: course.id}) }}"
+                   class="lesson-nav-link lesson-nav-next">
+                    Retour au cours →
+                    <strong>{{ course.title }}</strong>
+                </a>
+            {% endif %}
+        </div>
+
+    </div>
+{% endblock %}
+

@@ -1,0 +1,47 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ course.title }} - Manabi{% endblock %}
+
+{% block body %}
+    <div class="subject-header">
+        <a href="{{ path('app_subject_show', {id: course.subject.id}) }}" class="back-link">
+            ← Retour à {{ course.subject.name }}
+        </a>
+
+        <div class="subject-intro">
+            <span class="subject-main-icon">📖</span>
+
+            <div>
+                <span class="subject-domain">{{ course.subject.name }}</span>
+                <h1>{{ course.title }}</h1>
+                <p>{{ course.description ?? 'Découvre les leçons de ce cours.' }}</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="learning-grid">
+        <div class="learning-card">
+            <span class="learning-icon">📝</span>
+            <h2>Les leçons</h2>
+            <p>Progresse étape par étape dans ton apprentissage.</p>
+
+            {% if lessons is not empty %}
+                <div class="courses-list">
+                    {% for lesson in lessons %}
+                        <a href="{{ path('app_lesson_show', {id: lesson.id}) }}"
+                           class="course-link">
+                            {{ lesson.title }}
+                            <span>→</span>
+                        </a>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p>Aucune leçon pour le moment.</p>
+            {% endif %}
+
+            <a href="{{ path('app_lesson_new', {course: course.id}) }}" class="card-action">
+                + Ajouter une leçon
+            </a>
+        </div>
+    </div>
+{% endblock %}
