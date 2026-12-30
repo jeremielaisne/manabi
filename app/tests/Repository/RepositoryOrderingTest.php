@@ -49,35 +49,38 @@ class RepositoryOrderingTest extends TestCase
         self::assertSame([], $repository->findAllOrdered());
     }
 
-    public function testCoursesAreOrderedByPositionAndId(): void
+    public function testCoursesAreOrderedByPositionThenTitleAndIdForStableTies(): void
     {
         $subject = new Subject();
-        $repository = $this->orderedFindByMock(CourseRepository::class, [], ['position' => 'ASC', 'id' => 'ASC']);
+        $orderBy = ['position' => 'ASC', 'title' => 'ASC', 'id' => 'ASC'];
+        $repository = $this->orderedFindByMock(CourseRepository::class, [], $orderBy);
 
         self::assertSame([], $repository->findAllOrdered());
-        $repository = $this->orderedFindByMock(CourseRepository::class, ['subject' => $subject], ['position' => 'ASC', 'id' => 'ASC']);
+        $repository = $this->orderedFindByMock(CourseRepository::class, ['subject' => $subject], $orderBy);
 
         self::assertSame([], $repository->findOrderedForSubject($subject));
     }
 
-    public function testLessonsAreOrderedByPositionAndId(): void
+    public function testLessonsAreOrderedByPositionThenTitleAndIdForStableTies(): void
     {
         $course = new Course();
-        $repository = $this->orderedFindByMock(LessonRepository::class, [], ['position' => 'ASC', 'id' => 'ASC']);
+        $orderBy = ['position' => 'ASC', 'title' => 'ASC', 'id' => 'ASC'];
+        $repository = $this->orderedFindByMock(LessonRepository::class, [], $orderBy);
 
         self::assertSame([], $repository->findAllOrdered());
-        $repository = $this->orderedFindByMock(LessonRepository::class, ['course' => $course], ['position' => 'ASC', 'id' => 'ASC']);
+        $repository = $this->orderedFindByMock(LessonRepository::class, ['course' => $course], $orderBy);
 
         self::assertSame([], $repository->findOrderedForCourse($course));
     }
 
-    public function testExercisesAreOrderedByPositionAndId(): void
+    public function testExercisesAreOrderedByPositionThenTitleAndIdForStableTies(): void
     {
         $lesson = new Lesson();
-        $repository = $this->orderedFindByMock(ExerciseRepository::class, [], ['position' => 'ASC', 'id' => 'ASC']);
+        $orderBy = ['position' => 'ASC', 'title' => 'ASC', 'id' => 'ASC'];
+        $repository = $this->orderedFindByMock(ExerciseRepository::class, [], $orderBy);
 
         self::assertSame([], $repository->findAllOrdered());
-        $repository = $this->orderedFindByMock(ExerciseRepository::class, ['lesson' => $lesson], ['position' => 'ASC', 'id' => 'ASC']);
+        $repository = $this->orderedFindByMock(ExerciseRepository::class, ['lesson' => $lesson], $orderBy);
 
         self::assertSame([], $repository->findOrderedForLesson($lesson));
     }

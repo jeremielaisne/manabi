@@ -20,13 +20,13 @@ class ExerciseRepository extends ServiceEntityRepository
     /** @return list<Exercise> */
     public function findAllOrdered(): array
     {
-        return $this->findBy([], ['position' => 'ASC', 'id' => 'ASC']);
+        return $this->findBy([], ['position' => 'ASC', 'title' => 'ASC', 'id' => 'ASC']);
     }
 
     /** @return list<Exercise> */
     public function findOrderedForLesson(Lesson $lesson): array
     {
-        return $this->findBy(['lesson' => $lesson], ['position' => 'ASC', 'id' => 'ASC']);
+        return $this->findBy(['lesson' => $lesson], ['position' => 'ASC', 'title' => 'ASC', 'id' => 'ASC']);
     }
 
 //    /**
