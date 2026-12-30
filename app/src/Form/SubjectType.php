@@ -2,7 +2,9 @@
 
 namespace App\Form;
 
+use App\Entity\LearningDomain;
 use App\Entity\Subject;
+use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
@@ -19,6 +21,11 @@ class SubjectType extends AbstractType
             ->add('isActive')
             ->add('createdAt', null, [
                 'widget' => 'single_text'
+            ])
+            ->add('learningDomain', EntityType::class, [
+                'class' => LearningDomain::class,
+                'choice_label' => 'name',
+                'placeholder' => 'Select a learning domain',
             ])
         ;
     }
