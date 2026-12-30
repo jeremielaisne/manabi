@@ -28,7 +28,12 @@ class LearningDomain
     /**
      * @var Collection<int, Subject>
      */
-    #[ORM\OneToMany(mappedBy: 'learningDomain', targetEntity: Subject::class)]
+    #[ORM\OneToMany(
+        mappedBy: 'learningDomain',
+        targetEntity: Subject::class,
+        cascade: ['persist', 'remove'],
+        orphanRemoval: true,
+    )]
     private Collection $subjects;
 
     public function __construct()
@@ -83,5 +88,27 @@ class LearningDomain
     public function getSubjects(): Collection
     {
         return $this->subjects;
+    }
+
+    public function addSubject(Subject $subject): static
+    {
+        if (!$this->subjects->contains($subject)) {
+            $this->subjects->add($subject);
+        }
+
+        if ($subject->getLearningDomain() !== $this) {
+            $subject->setLearningDomain($this);
+        }
+
+        return $this;
+    }
+
+    public function removeSubject(Subject $subject): static
+    {
+        if ($this->subjects->contains($subject) && $subject->getLearningDomain() === $this) {
+            $subject->setLearningDomain(null);
+        }
+
+        return $this;
     }
 }

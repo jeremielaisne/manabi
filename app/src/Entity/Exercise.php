@@ -150,7 +150,22 @@ class Exercise
 
     public function setLesson(?Lesson $lesson): static
     {
+        if ($this->lesson === $lesson) {
+            return $this;
+        }
+
+        $oldLesson = $this->lesson;
         $this->lesson = $lesson;
+
+        // Remove the exercise from its previous lesson
+        if ($oldLesson !== null) {
+            $oldLesson->getExercises()->removeElement($this);
+        }
+
+        // Add the exercise to the new lesson
+        if ($lesson !== null && !$lesson->getExercises()->contains($this)) {
+            $lesson->getExercises()->add($this);
+        }
 
         return $this;
     }

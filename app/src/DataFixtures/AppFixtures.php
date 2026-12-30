@@ -11,7 +11,7 @@ class AppFixtures extends Fixture
 {
     public function load(ObjectManager $manager): void
     {
-        // Domaines
+        // Domains
         $languages = new LearningDomain();
         $languages->setName('Langues');
         $languages->setSlug('langues');
@@ -25,7 +25,7 @@ class AppFixtures extends Fixture
         $manager->persist($languages);
         $manager->persist($music);
 
-        // Matières
+        // Subjects
         $english = new Subject();
         $english->setName('Anglais');
         $english->setSlug('anglais');

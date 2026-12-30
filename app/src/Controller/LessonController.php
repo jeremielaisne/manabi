@@ -28,7 +28,7 @@ final class LessonController extends AbstractController
     {
         $lesson = new Lesson();
 
-        // Récupération du cours depuis l'URL
+        // Retrieve the course from the URL
         $courseId = $request->query->get('course');
 
         if ($courseId) {
@@ -67,7 +67,7 @@ final class LessonController extends AbstractController
         $lessons = $course->getLessons()->toArray();
         $exercises = $lesson->getExercises();
 
-        // Trier les leçons par ordre de position
+        // Sort lessons by position
         usort($lessons, fn($a, $b) => $a->getPosition() <=> $b->getPosition());
 
         $currentIndex = array_search($lesson, $lessons, true);

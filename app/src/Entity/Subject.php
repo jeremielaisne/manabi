@@ -39,7 +39,12 @@ class Subject
     #[ORM\JoinColumn(nullable: false)]
     private ?LearningDomain $learningDomain = null;
 
-    #[ORM\OneToMany(mappedBy: 'subject', targetEntity: Course::class)]
+    #[ORM\OneToMany(
+        mappedBy: 'subject',
+        targetEntity: Course::class,
+        cascade: ['persist', 'remove'],
+        orphanRemoval: true,
+    )]
     private Collection $courses;
 
     public function __construct()
@@ -132,7 +137,20 @@ class Subject
 
     public function setLearningDomain(?LearningDomain $learningDomain): static
     {
+        if ($this->learningDomain === $learningDomain) {
+            return $this;
+        }
+
+        $oldLearningDomain = $this->learningDomain;
         $this->learningDomain = $learningDomain;
+
+        if ($oldLearningDomain !== null) {
+            $oldLearningDomain->getSubjects()->removeElement($this);
+        }
+
+        if ($learningDomain !== null && !$learningDomain->getSubjects()->contains($this)) {
+            $learningDomain->getSubjects()->add($this);
+        }
 
         return $this;
     }
@@ -157,10 +175,8 @@ class Subject
 
     public function removeCourse(Course $course): static
     {
-        if ($this->courses->removeElement($course)) {
-            if ($course->getSubject() === $this) {
-                $course->setSubject(null);
-            }
+        if ($this->courses->contains($course) && $course->getSubject() === $this) {
+            $course->setSubject(null);
         }
 
         return $this;

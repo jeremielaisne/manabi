@@ -9,18 +9,18 @@ export default class extends Controller {
     };
 
     select(event) {
-        // Retirer la sélection précédente
+        // Clear the previous selection
         this.element.querySelectorAll('.exercise-choice').forEach(choice => {
             choice.classList.remove('selected');
         });
 
-        // Sélectionner la réponse choisie
+        // Select the chosen answer
         event.currentTarget.classList.add('selected');
 
-        // Mémoriser la réponse
+        // Store the answer
         this.selectedAnswer = event.currentTarget.textContent.trim();
 
-        // Réinitialiser le feedback
+        // Reset the feedback
         this.feedbackTarget.textContent = '';
         this.feedbackTarget.classList.remove('is-correct', 'is-incorrect');
     }

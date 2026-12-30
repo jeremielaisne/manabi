@@ -28,7 +28,7 @@ final class CourseController extends AbstractController
     {
         $course = new Course();
 
-        // Récupération de la matière depuis l'URL
+        // Retrieve the subject from the URL
         $subjectId = $request->query->get('subject');
 
         if ($subjectId) {

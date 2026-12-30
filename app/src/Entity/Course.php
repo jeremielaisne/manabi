@@ -35,7 +35,12 @@ class Course
     /**
      * @var Collection<int, Lesson>
      */
-    #[ORM\OneToMany(targetEntity: Lesson::class, mappedBy: 'course')]
+    #[ORM\OneToMany(
+        targetEntity: Lesson::class,
+        mappedBy: 'course',
+        cascade: ['persist', 'remove'],
+        orphanRemoval: true,
+    )]
     private Collection $lessons;
 
     public function __construct()
@@ -103,7 +108,20 @@ class Course
 
     public function setSubject(?Subject $subject): static
     {
+        if ($this->subject === $subject) {
+            return $this;
+        }
+
+        $oldSubject = $this->subject;
         $this->subject = $subject;
+
+        if ($oldSubject !== null) {
+            $oldSubject->getCourses()->removeElement($this);
+        }
+
+        if ($subject !== null && !$subject->getCourses()->contains($this)) {
+            $subject->getCourses()->add($this);
+        }
 
         return $this;
     }
@@ -128,11 +146,8 @@ class Course
 
     public function removeLesson(Lesson $lesson): static
     {
-        if ($this->lessons->removeElement($lesson)) {
-            // set the owning side to null (unless already changed)
-            if ($lesson->getCourse() === $this) {
-                $lesson->setCourse(null);
-            }
+        if ($this->lessons->contains($lesson) && $lesson->getCourse() === $this) {
+            $lesson->setCourse(null);
         }
 
         return $this;

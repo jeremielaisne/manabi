@@ -29,7 +29,7 @@ final class ExerciseController extends AbstractController
     {
         $exercise = new Exercise();
 
-        // Récupération de la leçon depuis l'URL
+        // Retrieve the lesson from the URL
         $lessonId = $request->query->get('lesson');
 
         if ($lessonId) {

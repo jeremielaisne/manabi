@@ -1,0 +1,60 @@
+@media (max-width: 760px) {
+    .sidebar {
+        position: static;
+        width: 100%;
+        padding: 15px 20px;
+    }
+
+    .brand {
+        margin-bottom: 20px;
+    }
+
+    .sidebar-footer {
+        display: none;
+    }
+
+    .main-content {
+        margin-left: 0;
+    }
+
+    .topbar {
+        padding: 0 20px;
+    }
+
+    .page-content {
+        padding: 30px 20px;
+    }
+}
+@media (max-width: 600px) {
+    .page-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .page-heading h1 {
+        font-size: 27px;
+    }
+}
+@media (max-width: 600px) {
+    .lesson-content {
+        padding: 22px;
+    }
+
+    .lesson-header h1 {
+        font-size: 27px;
+    }
+
+    .lesson-navigation {
+        flex-direction: column;
+    }
+
+    .lesson-nav-next {
+        margin-left: 0;
+    }
+}
+@media (max-width: 600px) {
+    .exercises-header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+}

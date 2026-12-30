@@ -1,0 +1,109 @@
+/* ===== DASHBOARD ===== */
+
+.dashboard-header {
+    margin-bottom: 35px;
+}
+
+.dashboard-header h1 {
+    font-size: 30px;
+    font-weight: 700;
+    color: #263445;
+    margin-bottom: 8px;
+}
+
+.dashboard-header p {
+    color: #7b8794;
+    font-size: 16px;
+}
+
+/* Domain grid */
+
+.domains-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 24px;
+}
+
+/* Domain cards */
+
+.domain-card {
+    background: #ffffff;
+    border: 1px solid #e8edf2;
+    border-radius: 16px;
+    padding: 26px;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.domain-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 10px 25px rgba(30, 50, 80, 0.08);
+}
+
+.domain-card h2 {
+    font-size: 21px;
+    color: #263445;
+    margin: 0 0 22px;
+}
+
+/* Subject list */
+
+.subjects-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.subject-link {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 16px;
+    border-radius: 10px;
+    background: #f5f7fa;
+    color: #3c5065;
+    text-decoration: none;
+    font-weight: 500;
+    transition: background 0.2s ease, color 0.2s ease;
+}
+
+.subject-link:hover {
+    background: #e9f1fb;
+    color: #2868ad;
+}
+
+.subject-link span {
+    font-size: 18px;
+}
+
+.subject-arrow {
+    font-size: 24px;
+    color: #9aa8b7;
+    transition: transform 0.2s ease, color 0.2s ease;
+}
+
+.subject-link:hover .subject-arrow {
+    color: #2868ad;
+    transform: translateX(4px);
+}
+
+.domain-title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 22px;
+}
+
+.domain-title h2 {
+    margin: 0;
+}
+
+.domain-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: #edf3fb;
+    font-size: 23px;
+}

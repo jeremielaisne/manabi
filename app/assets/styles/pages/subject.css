@@ -1,0 +1,101 @@
+/* ===== SUBJECT PAGE ===== */
+
+.subject-header {
+    margin-bottom: 35px;
+}
+
+.back-link {
+    display: inline-block;
+    margin-bottom: 28px;
+    color: #718096;
+    text-decoration: none;
+    font-size: 14px;
+}
+
+.back-link:hover {
+    color: #2868ad;
+}
+
+.subject-intro {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.subject-main-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 76px;
+    height: 76px;
+    border-radius: 20px;
+    background: #edf3fb;
+    font-size: 38px;
+}
+
+.subject-domain {
+    color: #718096;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.subject-intro h1 {
+    margin: 5px 0;
+    font-size: 30px;
+    color: #263445;
+}
+
+.subject-intro p {
+    margin: 0;
+    color: #718096;
+}
+
+/* Learning cards */
+
+.learning-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 20px;
+}
+
+.learning-card {
+    display: flex;
+    flex-direction: column;
+    padding: 25px;
+    background: white;
+    border: 1px solid #e8edf2;
+    border-radius: 16px;
+    text-decoration: none;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.learning-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 10px 25px rgba(30, 50, 80, 0.08);
+}
+
+.learning-icon {
+    font-size: 30px;
+    margin-bottom: 18px;
+}
+
+.learning-card h2 {
+    margin: 0 0 10px;
+    font-size: 19px;
+    color: #263445;
+}
+
+.learning-card p {
+    margin: 0 0 20px;
+    color: #718096;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.card-action {
+    margin-top: auto;
+    color: #2868ad;
+    font-weight: 600;
+    font-size: 14px;
+}
