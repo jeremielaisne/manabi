@@ -17,10 +17,15 @@ Current stack:
 
 The repository is hosted at: https://github.com/jeremielaisne/manabi
 
+`AGENTS.md` is part of the project instructions and must be versioned with the repository.
+
+PHP 8.4 is the project target and is the version used by Docker and GitHub Actions CI. The current `app/composer.json` requirement is `php: >=8.2`; this is a lower Composer minimum and does not change the PHP 8.4 project target. Do not change `composer.json` solely to make its constraint match this note without an explicit request.
+
 ## 2. Repository layout
 
 Important paths:
 - `compose.yaml`: Docker Compose configuration at the repository root.
+- `app/compose.yaml` and `app/compose.override.yaml`: alternative Docker Compose configuration using PostgreSQL.
 - `app/`: Symfony application root.
 - `app/src/`: application source code.
 - `app/tests/`: PHPUnit tests.
@@ -31,6 +36,8 @@ Important paths:
 
 The PHP container service is named `php`, and its working directory is `/app`.
 The Docker volume maps the repository's `app/` directory to `/app` in the container.
+
+The root `compose.yaml` is the reference configuration and uses SQLite. The files under `app/` provide an alternative configuration using PostgreSQL. Before running any Docker Compose command, verify which Compose file or files that command will load; the configuration differs depending on the working directory and explicitly selected files.
 
 When inspecting or changing project structure, verify these paths against the current checkout rather than assuming they have not changed.
 
@@ -58,8 +65,9 @@ Before changing entity relationships, inspect both sides of the association, own
 - `Subject` requires a `LearningDomain`; its form must expose the required `learningDomain` selection.
 - `Exercise` stores `choices` and `correctAnswer` as PHP arrays.
 - The `ExerciseType` form converts JSON textareas to and from arrays using model transformers.
-- Invalid JSON and values of an unsupported JSON type should produce form transformation errors rather than silently becoming empty arrays.
-- Empty textarea input may intentionally map to an empty array.
+- JSON arrays and JSON objects are accepted; JSON objects are converted to associative PHP arrays.
+- JSON strings, numbers, and booleans supplied as the whole value are unsupported and should produce form transformation errors rather than silently becoming empty arrays.
+- Empty textarea input maps to an empty PHP array.
 - When changing a transformer, add tests for valid input, invalid JSON, unsupported JSON values, and empty input.
 
 Always inspect the current implementation before relying on this description; it records established design intent, not a substitute for checking the code.
