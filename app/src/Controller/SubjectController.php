@@ -73,8 +73,15 @@ final class SubjectController extends AbstractController
     public function delete(Request $request, Subject $subject, EntityManagerInterface $entityManager): Response
     {
         if ($this->isCsrfTokenValid('delete'.$subject->getId(), $request->getPayload()->getString('_token'))) {
+            if (!$subject->getCourses()->isEmpty()) {
+                $this->addFlash('warning', 'Cette matière contient des cours. Déplacez-les ou supprimez-les avant de supprimer la matière.');
+
+                return $this->redirectToRoute('app_subject_index', [], Response::HTTP_SEE_OTHER);
+            }
+
             $entityManager->remove($subject);
             $entityManager->flush();
+            $this->addFlash('success', 'La matière a été supprimée.');
         }
 
         return $this->redirectToRoute('app_subject_index', [], Response::HTTP_SEE_OTHER);

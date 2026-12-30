@@ -125,3 +125,12 @@
     border-radius: 10px;
     margin-bottom: 25px;
 }
+
+.flash-warning {
+    margin-bottom: 1rem;
+    padding: 0.875rem 1rem;
+    border: 1px solid #e8b44a;
+    border-radius: 0.75rem;
+    background: #fff7df;
+    color: #704b00;
+}

@@ -90,8 +90,15 @@ final class CourseController extends AbstractController
     public function delete(Request $request, Course $course, EntityManagerInterface $entityManager): Response
     {
         if ($this->isCsrfTokenValid('delete'.$course->getId(), $request->getPayload()->getString('_token'))) {
+            if (!$course->getLessons()->isEmpty()) {
+                $this->addFlash('warning', 'Ce cours contient des leçons. Déplacez-les ou supprimez-les avant de supprimer le cours.');
+
+                return $this->redirectToRoute('app_course_index', [], Response::HTTP_SEE_OTHER);
+            }
+
             $entityManager->remove($course);
             $entityManager->flush();
+            $this->addFlash('success', 'Le cours a été supprimé.');
         }
 
         return $this->redirectToRoute('app_course_index', [], Response::HTTP_SEE_OTHER);

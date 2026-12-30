@@ -2,11 +2,9 @@
 
 ## 1. Overview
 
-Manabi uses Doctrine ORM to manage its application data.
+Manabi uses Doctrine ORM to map its application data to SQLite in the reference Docker Compose configuration.
 
-The database is currently powered by SQLite.
-
-The data model is designed around a hierarchical educational structure:
+The current entity hierarchy is:
 
 ```text
 LearningDomain
@@ -16,147 +14,121 @@ LearningDomain
                       └── Exercise
 ```
 
-Each entity represents a specific level of the learning structure.
+The field names in the entity tables below are PHP property names. Database column names use Doctrine's configured underscore naming strategy. Nullability describes the Doctrine mapping and database column, not whether a PHP property can temporarily be `null` while an entity is being constructed.
 
 ## 2. Database Entities
 
 ### 2.1 LearningDomain
 
-Represents a major learning category.
+Represents a major learning category, such as Languages or Music.
 
-Examples:
-- Languages
-- Music
-
-| Field | Type | Nullable | Description |
-|---|---|---|---|
-| id | Integer | No | Primary key |
-| name | String(100) | No | Domain name |
-| slug | String(120) | No | URL-friendly identifier |
-| description | Text | Yes | Domain description |
+| Entity property | Doctrine type | Database nullable | Database default / generation | Description |
+|---|---|---|---|---|
+| `id` | Integer, generated | No | Generated identifier | Primary key |
+| `name` | String(100) | No | None | Domain name |
+| `slug` | String(120) | No | None | URL-friendly identifier |
+| `description` | Text | Yes | None | Domain description |
 
 **Relationships**
 
-- One LearningDomain has many Subjects.
-- A Subject belongs to one LearningDomain.
+- One `LearningDomain` has zero or more `Subject` entities.
+- Each `Subject` has exactly one `LearningDomain` in the database.
 
 ### 2.2 Subject
 
-Represents a specific learning discipline.
+Represents a specific learning discipline, such as English, Japanese, Solfège, or Music Theory.
 
-Examples:
-- English
-- Japanese
-- Solfège
-- Music Theory
-
-| Field | Type | Nullable | Description |
-|---|---|---|---|
-| id | Integer | No | Primary key |
-| name | String(100) | No | Subject name |
-| slug | String(120) | No | URL-friendly identifier |
-| description | Text | Yes | Subject description |
-| icon | String | Yes | Subject icon |
-| isActive | Boolean | No | Indicates whether the subject is active |
-| createdAt | DateTimeImmutable | No | Creation date |
-| learningDomain | ManyToOne | No | Parent learning domain |
+| Entity property | Doctrine type | Database nullable | Database default / generation | Description |
+|---|---|---|---|---|
+| `id` | Integer, generated | No | Generated identifier | Primary key |
+| `name` | String(100) | No | None | Subject name |
+| `slug` | String(120) | No | None | URL-friendly identifier |
+| `description` | Text | Yes | None | Subject description |
+| `icon` | String(50) | Yes | None | Subject icon |
+| `isActive` | Boolean | No | None | Indicates whether the subject is active |
+| `createdAt` | Immutable date and time | No | None | Creation date |
+| `learningDomain` | ManyToOne association | No | None | Required parent learning domain |
 
 **Relationships**
 
-- Many Subjects belong to one LearningDomain.
-- One Subject has many Courses.
+- Each `Subject` has exactly one `LearningDomain` in the database.
+- One `Subject` has zero or more `Course` entities.
 
 ### 2.3 Course
 
-Represents a learning program associated with a Subject.
+Represents a learning program associated with a subject.
 
-| Field | Type | Nullable | Description |
-|---|---|---|---|
-| id | Integer | No | Primary key |
-| title | String(150) | No | Course title |
-| slug | String(180) | No | URL-friendly identifier |
-| description | Text | Yes | Course description |
-| position | Integer | No | Display order |
-| subject | ManyToOne | No | Parent subject |
+| Entity property | Doctrine type | Database nullable | Database default / generation | Description |
+|---|---|---|---|---|
+| `id` | Integer, generated | No | Generated identifier | Primary key |
+| `title` | String(150) | No | None | Course title |
+| `slug` | String(180) | No | None | URL-friendly identifier |
+| `description` | Text | Yes | None | Course description |
+| `position` | Integer | No | None | Display position |
+| `subject` | ManyToOne association | No | None | Required parent subject |
 
 **Relationships**
 
-- Many Courses belong to one Subject.
-- One Course has many Lessons.
+- Each `Course` has exactly one `Subject` in the database.
+- One `Course` has zero or more `Lesson` entities.
 
 ### 2.4 Lesson
 
-Represents an individual learning unit within a Course.
+Represents an individual learning unit within a course.
 
-| Field | Type | Nullable | Description |
-|---|---|---|---|
-| id | Integer | No | Primary key |
-| title | String(150) | No | Lesson title |
-| slug | String(180) | No | URL-friendly identifier |
-| introduction | Text | Yes | Lesson introduction |
-| content | Text | Yes | Main educational content |
-| examples | Text | Yes | Examples and illustrations |
-| summary | Text | Yes | Lesson summary |
-| position | Integer | No | Display order |
-| course | ManyToOne | No | Parent course |
+| Entity property | Doctrine type | Database nullable | Database default / generation | Description |
+|---|---|---|---|---|
+| `id` | Integer, generated | No | Generated identifier | Primary key |
+| `course` | ManyToOne association | No | None | Required parent course |
+| `title` | String(150) | No | None | Lesson title |
+| `slug` | String(180) | No | None | URL-friendly identifier |
+| `content` | Text | Yes | None | Main educational content |
+| `position` | Integer | No | None | Display position |
+| `introduction` | Text | Yes | None | Lesson introduction |
+| `examples` | Text | Yes | None | Examples and illustrations |
+| `summary` | Text | Yes | None | Lesson summary |
 
 **Relationships**
 
-- Many Lessons belong to one Course.
-- One Lesson has many Exercises.
+- Each `Lesson` has exactly one `Course` in the database.
+- One `Lesson` has zero or more `Exercise` entities.
 
 ### 2.5 Exercise
 
-Represents an interactive learning activity associated with a Lesson.
+Represents an interactive learning activity associated with a lesson.
 
-| Field | Type | Nullable | Description |
-|---|---|---|---|
-| id | Integer | No | Primary key |
-| title | String(150) | No | Exercise title |
-| type | String(50) | No | Exercise format |
-| instruction | Text | No | Instructions for the learner |
-| question | Text | No | Exercise question |
-| choices | JSON | No | Available answer choices |
-| correctAnswer | JSON | No | Expected correct answer |
-| explanation | Text | No | Explanation of the answer |
-| position | Integer | No | Display order |
-| lesson | ManyToOne | No | Parent lesson |
+| Entity property | Doctrine type | Database nullable | Database default / generation | Description |
+|---|---|---|---|---|
+| `id` | Integer, generated | No | Generated identifier | Primary key |
+| `title` | String(150) | No | None | Exercise title |
+| `type` | String(50) | No | None | Exercise format |
+| `instruction` | Text | Yes | None | Instructions for the learner |
+| `question` | Text | Yes | None | Exercise question |
+| `choices` | JSON | No | None | Available answer choices |
+| `correctAnswer` | JSON | No | None | Expected correct answer data |
+| `explanation` | Text | Yes | None | Explanation of the answer |
+| `position` | Integer | No | None | Display position |
+| `lesson` | ManyToOne association | No | None | Required parent lesson |
 
 **Relationships**
 
-- Many Exercises belong to one Lesson.
+- Each `Exercise` has exactly one `Lesson` in the database.
 
-### JSON Fields
+### PHP initialization and database defaults
 
-The `choices` and `correctAnswer` fields use JSON to support flexible exercise structures.
+The `Database default / generation` column above describes defaults declared by the Doctrine mappings. No SQL defaults are declared for the mapped fields. Primary keys use generated identifier mapping.
 
-Example:
+Some PHP properties have initial values before persistence. `Subject` initializes `createdAt` to the current time in its constructor. `Exercise` initializes `choices` and `correctAnswer` to empty PHP arrays. The one-to-many collections are initialized as empty collections. These are PHP-side initial values, not SQL column defaults. Other nullable PHP properties may start as `null` even when their database columns or associations are non-nullable; they must be assigned before persistence.
 
-```json
-{
-    "choices": [
-        "Hello",
-        "Goodbye",
-        "Thank you"
-    ],
-    "correctAnswer": [
-        "Hello"
-    ]
-}
-```
+No unique constraint is declared for the `slug` fields, and no position uniqueness constraint is declared in the entity mappings.
 
-The JSON structure may evolve to support different exercise formats, including:
+### JSON fields
 
-- Multiple-choice questions.
-- True or False.
-- Translation.
-- Fill in the blanks.
-- Free-text answers.
-- Word matching.
-
-The current implementation uses an array of choices and an array of correct answers for the interactive selection exercise.
+`choices` and `correctAnswer` are mapped as JSON and represented as PHP arrays by the entity. The entity mappings do not impose a nested JSON schema. The current form transformer accepts JSON arrays and objects (objects become associative PHP arrays), rejects invalid JSON and top-level strings, numbers, or booleans, and maps an empty textarea to an empty array. The interactive choice view currently expects choices and correct answers to be string values.
 
 ## 3. Entity Relationship Diagram
+
+The diagram uses database column names for foreign keys and snake-case columns produced by Doctrine's underscore naming strategy.
 
 ```mermaid
 erDiagram
@@ -178,9 +150,9 @@ erDiagram
         string slug
         text description
         string icon
-        boolean isActive
-        datetime createdAt
-        int learningDomain_id FK
+        boolean is_active
+        datetime_immutable created_at
+        int learning_domain_id FK
     }
 
     Course {
@@ -194,126 +166,95 @@ erDiagram
 
     Lesson {
         int id PK
+        int course_id FK
         string title
         string slug
-        text introduction
         text content
+        int position
+        text introduction
         text examples
         text summary
-        int position
-        int course_id FK
     }
 
     Exercise {
         int id PK
         string title
         string type
-        text instruction
-        text question
+        text instruction "nullable"
+        text question "nullable"
         json choices
-        json correctAnswer
-        text explanation
+        json correct_answer
+        text explanation "nullable"
         int position
         int lesson_id FK
     }
 ```
 
+Each parent-to-child relationship is one-to-many: a parent may have zero or more children, and each child has one required parent. The foreign key is stored on the child side, which is the owning `ManyToOne` side of each Doctrine association.
+
 ## 4. Relationship Management
 
-Doctrine relationships are managed using bidirectional associations.
-
-The parent entity contains a `OneToMany` collection, while the child entity contains the owning `ManyToOne` relationship.
-
-For example:
+Each parent entity has an inverse `OneToMany` collection. Each child entity owns a `ManyToOne` association with a non-nullable join column. For example:
 
 ```php
 // Course.php
-
 #[ORM\OneToMany(
+    targetEntity: Lesson::class,
     mappedBy: 'course',
-    targetEntity: Lesson::class
+    cascade: ['persist'],
 )]
 private Collection $lessons;
 ```
 
 ```php
 // Lesson.php
-
 #[ORM\ManyToOne(inversedBy: 'lessons')]
 #[ORM\JoinColumn(nullable: false)]
 private ?Course $course = null;
 ```
 
-### Synchronization
+The parent collection associations use `cascade: ['persist']`. This allows newly added children to be persisted through their parent. Cascade remove and orphan removal are not configured.
 
-The relationship setters are responsible for keeping both sides synchronized.
+Relationship setters synchronize both sides. Assigning a child to a different parent removes it from the previous parent's collection and adds it to the new parent's collection. Assigning the same parent again does not add a duplicate.
 
-For example, assigning a Lesson to another Course updates:
-- The Lesson's `course` property.
-- The previous Course's lessons collection.
-- The new Course's lessons collection.
-
-This avoids inconsistent in-memory entity relationships.
-
-### Mandatory Relationships
-
-The following relationships are mandatory:
-
-- Subject → LearningDomain
-- Course → Subject
-- Lesson → Course
-- Exercise → Lesson
-
-A child entity must always belong to a parent entity.
-
-Reassignment is allowed, but detaching a child without assigning a new parent is not.
+The PHP association property may be `null` while a new child is being constructed, but the join column is non-nullable. A child must be assigned a parent before it can be persisted.
 
 ## 5. Deletion Strategy
 
-Automatic cascade removal and orphan removal are not enabled for these relationships.
-
-This is intentional.
-
-Deleting a parent must not automatically delete all its educational content without an explicit decision.
-
-Deletion operations should be handled explicitly through controllers or dedicated services.
-
-Before deleting a parent, the application must consider its associated children.
+The entity mappings do not configure cascade remove or orphan removal. Deleting a parent therefore does not automatically delete its children. The database foreign keys may reject a parent deletion while child rows still reference it. The application must explicitly decide whether to prevent that deletion or handle the child records first.
 
 ## 6. Database Migrations
 
-Doctrine Migrations manages database schema changes.
+Doctrine Migrations manages database schema changes. Run these commands from the repository root so Docker Compose uses the root `compose.yaml` configuration:
 
-When an entity or its mapping changes, generate a migration:
+Generate a migration for review:
 
 ```bash
-docker compose exec php php bin/console make:migration
+docker compose -f compose.yaml exec php php bin/console make:migration
 ```
 
 Apply pending migrations:
 
 ```bash
-docker compose exec php php bin/console doctrine:migrations:migrate
+docker compose -f compose.yaml exec php php bin/console doctrine:migrations:migrate
 ```
 
 Validate entity mappings and database synchronization:
 
 ```bash
-docker compose exec php php bin/console doctrine:schema:validate
+docker compose -f compose.yaml exec php php bin/console doctrine:schema:validate
 ```
 
-Migrations should be committed to Git together with the corresponding entity changes.
+Review generated migration SQL and consider existing data before applying a schema change. Commit migrations together with the corresponding entity changes.
 
 ## 7. Fixtures
 
-Doctrine Fixtures provides initial development data.
+Doctrine Fixtures provides initial development data for learning domains and subjects.
 
-Fixtures are used to populate the database with example learning domains and subjects.
-
-Load fixtures with:
+Run the following command from the repository root only when replacing the database contents is intended:
 
 ```bash
-docker compose exec php php bin/console doctrine:fixtures:load
+docker compose -f compose.yaml exec php php bin/console doctrine:fixtures:load
 ```
 
 **Warning:** This command normally purges existing database data before loading fixtures. Do not run it against data you want to preserve.
@@ -322,10 +263,10 @@ docker compose exec php php bin/console doctrine:fixtures:load
 
 Potential future additions include:
 
-- UserProgress: track learning progress.
-- ExerciseAttempt: store exercise answers and results.
-- Flashcard: manage vocabulary and revision cards.
-- LearningObjective: store individual learning goals.
+- `UserProgress`: track learning progress.
+- `ExerciseAttempt`: store exercise answers and results.
+- `Flashcard`: manage vocabulary and revision cards.
+- `LearningObjective`: store individual learning goals.
 - AI-generated content metadata: track content generation and validation.
 
 These entities are not currently implemented and will be introduced when the corresponding features are developed.

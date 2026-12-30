@@ -10,6 +10,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 
 #[Route('/exercise')]
@@ -29,18 +30,19 @@ final class ExerciseController extends AbstractController
     {
         $exercise = new Exercise();
 
-        // Retrieve the lesson from the URL
         $lessonId = $request->query->get('lesson');
 
-        if ($lessonId) {
-            $lesson = $lessonRepository->find($lessonId);
-
-            if (!$lesson) {
-                throw $this->createNotFoundException('Leçon introuvable.');
-            }
-
-            $exercise->setLesson($lesson);
+        if (!is_string($lessonId) || '' === trim($lessonId)) {
+            throw new BadRequestHttpException('Le paramètre « lesson » est obligatoire.');
         }
+
+        $lesson = $lessonRepository->find($lessonId);
+
+        if (!$lesson) {
+            throw $this->createNotFoundException('Leçon introuvable.');
+        }
+
+        $exercise->setLesson($lesson);
 
         $form = $this->createForm(ExerciseType::class, $exercise);
         $form->handleRequest($request);
