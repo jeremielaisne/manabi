@@ -125,7 +125,7 @@ lint: require-php
 	$(PHP) php bin/console lint:twig templates
 
 phpstan: require-php
-	$(PHP) php vendor/bin/phpstan analyse --configuration=phpstan.neon.dist --no-progress
+	$(PHP) php vendor/bin/phpstan analyse --configuration=phpstan.neon.dist --no-progress --memory-limit=512M
 
 cs-check: require-php
 	$(PHP) php vendor/bin/php-cs-fixer fix --dry-run --diff --config=.php-cs-fixer.dist.php
