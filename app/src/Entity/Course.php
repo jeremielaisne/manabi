@@ -121,7 +121,7 @@ class Course
         $oldSubject = $this->subject;
         $this->subject = $subject;
 
-        if ($oldSubject !== null) {
+        if (null !== $oldSubject) {
             $oldSubject->getCourses()->removeElement($this);
         }
 

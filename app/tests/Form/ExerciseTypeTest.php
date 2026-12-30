@@ -7,9 +7,9 @@ use App\Entity\Lesson;
 use App\Form\ExerciseType;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Form\Extension\Validator\ValidatorExtension;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\Form\Forms;
-use Symfony\Component\Form\Extension\Validator\ValidatorExtension;
 use Symfony\Component\Validator\Validation;
 
 class ExerciseTypeTest extends TestCase
@@ -117,7 +117,7 @@ class ExerciseTypeTest extends TestCase
     {
         $exercise = new Exercise();
         $exercise->setLesson(new Lesson());
-        $exercise->setChoices(["invalid-utf8" => "\xB1"]);
+        $exercise->setChoices(['invalid-utf8' => "\xB1"]);
 
         $this->expectException(\Symfony\Component\Form\Exception\TransformationFailedException::class);
         $this->createForm($exercise);
@@ -140,8 +140,7 @@ class ExerciseTypeTest extends TestCase
         string $title = 'Exercise',
         string $position = '1',
         string $question = 'Choose an answer',
-    ): array
-    {
+    ): array {
         $exercise = new Exercise();
         $exercise->setLesson(new Lesson());
         $form = $this->createForm($exercise);

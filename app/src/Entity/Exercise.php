@@ -165,7 +165,7 @@ class Exercise
         $this->lesson = $lesson;
 
         // Remove the exercise from its previous lesson
-        if ($oldLesson !== null) {
+        if (null !== $oldLesson) {
             $oldLesson->getExercises()->removeElement($this);
         }
 

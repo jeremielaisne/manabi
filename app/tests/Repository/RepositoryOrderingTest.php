@@ -3,7 +3,6 @@
 namespace App\Tests\Repository;
 
 use App\Entity\Course;
-use App\Entity\Exercise;
 use App\Entity\Lesson;
 use App\Entity\Subject;
 use App\Repository\CourseRepository;

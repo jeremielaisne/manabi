@@ -2,7 +2,6 @@
 
 namespace App\Entity;
 
-use App\Entity\Course;
 use App\Repository\SubjectRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -48,6 +47,7 @@ class Subject
     #[Assert\NotNull]
     private ?LearningDomain $learningDomain = null;
 
+    /** @var Collection<int, Course> */
     #[ORM\OneToMany(
         mappedBy: 'subject',
         targetEntity: Course::class,
@@ -152,7 +152,7 @@ class Subject
         $oldLearningDomain = $this->learningDomain;
         $this->learningDomain = $learningDomain;
 
-        if ($oldLearningDomain !== null) {
+        if (null !== $oldLearningDomain) {
             $oldLearningDomain->getSubjects()->removeElement($this);
         }
 

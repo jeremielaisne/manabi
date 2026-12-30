@@ -3,7 +3,8 @@
 # ==========================================
 
 .PHONY: help build up down restart install install-sql terminal logs ps require-php \
-        composer console cache-clear migrate migration fixtures test lint
+        composer console cache-clear migrate migration fixtures test lint \
+        phpstan cs-check cs-fix quality
 
 # Resolve the repository from this Makefile so Compose always loads the root
 # SQLite configuration, even when Make is invoked from app/ or another folder.
@@ -36,6 +37,10 @@ help:
 	@echo " make fixtures       Charger les fixtures (purge les données existantes)"
 	@echo " make test           Lancer les tests"
 	@echo " make lint           Vérifier le conteneur Symfony et les templates Twig"
+	@echo " make phpstan        Analyser les types et le code PHP"
+	@echo " make cs-check       Vérifier le style sans modifier les fichiers"
+	@echo " make cs-fix         Appliquer le style Symfony aux fichiers PHP"
+	@echo " make quality        Lancer PHPStan et la vérification de style"
 	@echo ""
 	@echo " Composer"
 	@echo ' make composer COMPOSER_ARGS="validate"'
@@ -118,3 +123,14 @@ test: require-php
 lint: require-php
 	$(PHP) php bin/console lint:container
 	$(PHP) php bin/console lint:twig templates
+
+phpstan: require-php
+	$(PHP) php vendor/bin/phpstan analyse --configuration=phpstan.neon.dist --no-progress
+
+cs-check: require-php
+	$(PHP) php vendor/bin/php-cs-fixer fix --dry-run --diff --config=.php-cs-fixer.dist.php
+
+cs-fix: require-php
+	$(PHP) php vendor/bin/php-cs-fixer fix --config=.php-cs-fixer.dist.php
+
+quality: phpstan cs-check

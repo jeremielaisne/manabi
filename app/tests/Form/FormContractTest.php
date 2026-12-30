@@ -10,8 +10,8 @@ use App\Repository\LearningDomainRepository;
 use App\Repository\SubjectRepository;
 use Doctrine\ORM\QueryBuilder;
 use PHPUnit\Framework\TestCase;
-use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
+use Symfony\Component\Form\FormBuilderInterface;
 
 class FormContractTest extends TestCase
 {

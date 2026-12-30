@@ -1,0 +1,67 @@
+name: Manabi Docker CI (manual)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    name: Checks in PHP 8.4 container
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Create external proxy network if needed
+        id: proxy
+        run: |
+          if docker network inspect proxy >/dev/null 2>&1; then
+            echo "created=false" >> "$GITHUB_OUTPUT"
+          else
+            docker network create proxy
+            echo "created=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build PHP 8.4 container and install dependencies
+        run: make install
+
+      - name: Validate Composer configuration
+        run: make composer COMPOSER_ARGS='validate --no-check-publish'
+
+      - name: Lint Symfony container and Twig templates
+        run: make lint
+
+      - name: Run PHPUnit
+        run: make test
+
+      - name: Run PHPStan
+        run: make phpstan
+
+      - name: Check PHP-CS-Fixer style
+        run: make cs-check
+
+      - name: Stop Compose services and remove workflow-owned network
+        if: always()
+        env:
+          PROXY_CREATED: ${{ steps.proxy.outputs.created }}
+        run: |
+          set +e
+
+          docker compose -f compose.yaml down --remove-orphans
+          compose_status=$?
+
+          network_status=0
+          if [[ "$PROXY_CREATED" == "true" ]]; then
+            docker network rm proxy
+            network_status=$?
+          fi
+
+          if [[ "$compose_status" -ne 0 ]]; then
+            exit "$compose_status"
+          fi
+
+          exit "$network_status"

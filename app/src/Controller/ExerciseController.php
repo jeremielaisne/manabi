@@ -24,7 +24,6 @@ final class ExerciseController extends AbstractController
         ]);
     }
 
-    
     #[Route('/new', name: 'app_exercise_new', methods: ['GET', 'POST'])]
     public function new(Request $request, EntityManagerInterface $entityManager, LessonRepository $lessonRepository): Response
     {
@@ -61,7 +60,6 @@ final class ExerciseController extends AbstractController
             'form' => $form,
         ]);
     }
-
 
     #[Route('/{id}', name: 'app_exercise_show', methods: ['GET'])]
     public function show(Exercise $exercise): Response

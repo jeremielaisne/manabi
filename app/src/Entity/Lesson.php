@@ -83,7 +83,7 @@ class Lesson
         $this->course = $course;
 
         // Remove the lesson from its previous course
-        if ($oldCourse !== null) {
+        if (null !== $oldCourse) {
             $oldCourse->getLessons()->removeElement($this);
         }
 

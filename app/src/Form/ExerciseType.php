@@ -5,9 +5,9 @@ namespace App\Form;
 use App\Entity\Exercise;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\CallbackTransformer;
+use Symfony\Component\Form\Exception\TransformationFailedException;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
-use Symfony\Component\Form\Exception\TransformationFailedException;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
@@ -57,11 +57,7 @@ class ExerciseType extends AbstractType
                         JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR
                     );
                 } catch (\JsonException $exception) {
-                    throw new TransformationFailedException(
-                        sprintf('Unable to encode JSON for "%s".', $field),
-                        0,
-                        $exception
-                    );
+                    throw new TransformationFailedException(sprintf('Unable to encode JSON for "%s".', $field), 0, $exception);
                 }
             },
             function (?string $value) use ($field): array {
@@ -72,17 +68,11 @@ class ExerciseType extends AbstractType
                 try {
                     $decoded = json_decode($value, true, 512, JSON_THROW_ON_ERROR);
                 } catch (\JsonException $exception) {
-                    throw new TransformationFailedException(
-                        sprintf('Invalid JSON provided for "%s".', $field),
-                        0,
-                        $exception
-                    );
+                    throw new TransformationFailedException(sprintf('Invalid JSON provided for "%s".', $field), 0, $exception);
                 }
 
                 if (!is_array($decoded)) {
-                    throw new TransformationFailedException(
-                        sprintf('The value of "%s" must be a JSON array or object.', $field)
-                    );
+                    throw new TransformationFailedException(sprintf('The value of "%s" must be a JSON array or object.', $field));
                 }
 
                 return $decoded;
