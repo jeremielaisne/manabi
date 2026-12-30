@@ -8,6 +8,7 @@ use App\Repository\ExerciseRepository;
 use App\Repository\LessonRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
@@ -67,6 +68,42 @@ final class ExerciseController extends AbstractController
         return $this->render('exercise/show.html.twig', [
             'exercise' => $exercise,
         ]);
+    }
+
+    #[Route('/{id}/check', name: 'app_exercise_check', methods: ['POST'])]
+    public function check(Request $request, Exercise $exercise): JsonResponse
+    {
+        $payload = $request->getPayload();
+
+        if (!$this->isCsrfTokenValid('exercise-check'.$exercise->getId(), $payload->getString('_token'))) {
+            return $this->json([
+                'message' => 'La vérification de sécurité a échoué. Recharge la page et réessaie.',
+            ], Response::HTTP_FORBIDDEN);
+        }
+
+        $answer = trim($payload->getString('answer'));
+
+        if ('' === $answer) {
+            return $this->json([
+                'message' => 'Sélectionne une réponse avant de vérifier.',
+            ], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        $answerIsAnAvailableChoice = in_array($answer, $exercise->getChoices(), true);
+        $isCorrect = $answerIsAnAvailableChoice && in_array($answer, $exercise->getCorrectAnswer(), true);
+
+        $result = [
+            'correct' => $isCorrect,
+            'message' => $isCorrect
+                ? 'Bonne réponse ! 🎉'
+                : 'Ce n’est pas la bonne réponse. Réessaie !',
+        ];
+
+        if ($isCorrect && null !== $exercise->getExplanation() && '' !== trim($exercise->getExplanation())) {
+            $result['explanation'] = $exercise->getExplanation();
+        }
+
+        return $this->json($result);
     }
 
     #[Route('/{id}/edit', name: 'app_exercise_edit', methods: ['GET', 'POST'])]

@@ -145,6 +145,39 @@ final class AuthenticationTest extends WebTestCase
         self::assertNotNull($entityManager->find(Subject::class, $subject->getId()));
     }
 
+    public function testExercisePageDoesNotExposeTheCorrectAnswerOrExplanation(): void
+    {
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        $domain = (new LearningDomain())->setName('Languages')->setSlug('languages');
+        $subject = (new Subject())->setName('English')->setSlug('english')->setIsActive(true);
+        $subject->setLearningDomain($domain);
+        $course = (new Course())->setTitle('Basics')->setSlug('basics')->setPosition(1);
+        $course->setSubject($subject);
+        $lesson = (new Lesson())->setTitle('Greetings')->setSlug('greetings')->setPosition(1);
+        $lesson->setCourse($course);
+        $exercise = (new Exercise())
+            ->setTitle('Choose a color')
+            ->setType('choice')
+            ->setPosition(1)
+            ->setChoices(['red', 'blue'])
+            ->setCorrectAnswer(['red'])
+            ->setExplanation('This explanation must remain on the server until a correct answer.');
+        $exercise->setLesson($lesson);
+        $entityManager->persist($domain);
+        $entityManager->flush();
+        self::assertNotNull($exercise->getId());
+
+        $this->submitLogin(self::TEST_USERNAME, self::TEST_PASSWORD);
+        $this->client->request('GET', '/exercise/'.$exercise->getId());
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('[data-exercise-check-url-value]');
+        self::assertSelectorExists('[data-exercise-csrf-token-value]');
+        self::assertStringNotContainsString('This explanation must remain on the server', (string) $this->client->getResponse()->getContent());
+        self::assertStringNotContainsString('data-exercise-correct-answer-value', (string) $this->client->getResponse()->getContent());
+        self::assertStringNotContainsString('data-exercise-explanation-value', (string) $this->client->getResponse()->getContent());
+    }
+
     public function testAuthenticatedAdministratorCanAccessCrudPages(): void
     {
         $entityManager = static::getContainer()->get(EntityManagerInterface::class);

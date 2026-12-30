@@ -33,19 +33,20 @@
             {% if exercise.choices is not empty %}
                 <div class="exercise-interaction"
                     data-controller="exercise"
-                    data-exercise-correct-answer-value="{{ exercise.correctAnswer|json_encode|e('html_attr') }}"
-                    data-exercise-explanation-value="{{ exercise.explanation|e('html_attr') }}">
+                    data-exercise-check-url-value="{{ path('app_exercise_check', {id: exercise.id}) }}"
+                    data-exercise-csrf-token-value="{{ csrf_token('exercise-check' ~ exercise.id) }}">
 
                     <div class="exercise-choices">
                         {% for choice in exercise.choices %}
                             <div class="exercise-choice"
+                                data-exercise-choice-value="{{ choice }}"
                                 data-action="click->exercise#select">
                                 {{ choice }}
                             </div>
                         {% endfor %}
                     </div>
 
-                    <button type="button" class="exercise-submit" data-action="click->exercise#check">
+                    <button type="button" class="exercise-submit" data-exercise-target="submit" data-action="click->exercise#check">
                         Vérifier ma réponse
                     </button>
 

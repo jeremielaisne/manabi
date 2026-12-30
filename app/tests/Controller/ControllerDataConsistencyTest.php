@@ -38,6 +38,53 @@ class ControllerDataConsistencyTest extends TestCase
         $controller->new(Request::create('/exercise/new', 'POST'), $entityManager, $lessonRepository);
     }
 
+    public function testCorrectExerciseAnswerReturnsItsExplanation(): void
+    {
+        $controller = new ExerciseController();
+        $request = $this->createExerciseCheckRequest('red', 'valid-token');
+        [$request] = $this->configureController($controller, $request);
+        $exercise = (new Exercise())
+            ->setChoices(['red', 'blue'])
+            ->setCorrectAnswer(['red'])
+            ->setExplanation('Red is the correct choice.');
+
+        $response = $controller->check($request, $exercise);
+        $result = json_decode($response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+        self::assertTrue($result['correct']);
+        self::assertSame('Red is the correct choice.', $result['explanation']);
+    }
+
+    public function testIncorrectExerciseAnswerDoesNotReturnTheExplanation(): void
+    {
+        $controller = new ExerciseController();
+        $request = $this->createExerciseCheckRequest('blue', 'valid-token');
+        [$request] = $this->configureController($controller, $request);
+        $exercise = (new Exercise())
+            ->setChoices(['red', 'blue'])
+            ->setCorrectAnswer(['red'])
+            ->setExplanation('Red is the correct choice.');
+
+        $response = $controller->check($request, $exercise);
+        $result = json_decode($response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+        self::assertFalse($result['correct']);
+        self::assertArrayNotHasKey('explanation', $result);
+    }
+
+    public function testExerciseAnswerCheckRejectsAnInvalidCsrfToken(): void
+    {
+        $controller = new ExerciseController();
+        $request = $this->createExerciseCheckRequest('red', 'invalid-token');
+        [$request] = $this->configureController($controller, $request, false);
+
+        $response = $controller->check($request, new Exercise());
+
+        self::assertSame(Response::HTTP_FORBIDDEN, $response->getStatusCode());
+    }
+
     public function testCourseWithLessonsCannotBeDeleted(): void
     {
         $controller = new CourseController();
@@ -92,9 +139,9 @@ class ControllerDataConsistencyTest extends TestCase
     /**
      * @return array{Request, Session}
      */
-    private function configureController(AbstractController $controller): array
+    private function configureController(AbstractController $controller, ?Request $request = null, bool $csrfTokenIsValid = true): array
     {
-        $request = Request::create('/', 'POST', ['_token' => 'valid-token']);
+        $request ??= Request::create('/', 'POST', ['_token' => 'valid-token']);
         $session = new Session(new MockArraySessionStorage());
         $request->setSession($session);
 
@@ -102,7 +149,7 @@ class ControllerDataConsistencyTest extends TestCase
         $requestStack->push($request);
 
         $csrfTokenManager = $this->createStub(CsrfTokenManagerInterface::class);
-        $csrfTokenManager->method('isTokenValid')->willReturn(true);
+        $csrfTokenManager->method('isTokenValid')->willReturn($csrfTokenIsValid);
 
         $urlGenerator = $this->createStub(UrlGeneratorInterface::class);
         $urlGenerator->method('generate')->willReturn('/redirect');
@@ -114,5 +161,21 @@ class ControllerDataConsistencyTest extends TestCase
         $controller->setContainer($container);
 
         return [$request, $session];
+    }
+
+    private function createExerciseCheckRequest(string $answer, string $csrfToken): Request
+    {
+        return Request::create(
+            '/exercise/1/check',
+            'POST',
+            [],
+            [],
+            [],
+            ['CONTENT_TYPE' => 'application/json'],
+            json_encode([
+                'answer' => $answer,
+                '_token' => $csrfToken,
+            ], JSON_THROW_ON_ERROR)
+        );
     }
 }

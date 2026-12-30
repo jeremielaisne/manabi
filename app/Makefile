@@ -91,7 +91,7 @@ install-sql: require-php
 # ==========================================
 
 console: require-php
-	$(PHP) php bin/console
+	$(PHP) php bin/console $(ARGS)
 
 cache-clear: require-php
 	$(PHP) php bin/console cache:clear
