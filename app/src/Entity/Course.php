@@ -38,8 +38,7 @@ class Course
     #[ORM\OneToMany(
         targetEntity: Lesson::class,
         mappedBy: 'course',
-        cascade: ['persist', 'remove'],
-        orphanRemoval: true,
+        cascade: ['persist'],
     )]
     private Collection $lessons;
 
@@ -106,7 +105,7 @@ class Course
         return $this->subject;
     }
 
-    public function setSubject(?Subject $subject): static
+    public function setSubject(Subject $subject): static
     {
         if ($this->subject === $subject) {
             return $this;
@@ -119,7 +118,7 @@ class Course
             $oldSubject->getCourses()->removeElement($this);
         }
 
-        if ($subject !== null && !$subject->getCourses()->contains($this)) {
+        if (!$subject->getCourses()->contains($this)) {
             $subject->getCourses()->add($this);
         }
 
@@ -146,10 +145,8 @@ class Course
 
     public function removeLesson(Lesson $lesson): static
     {
-        if ($this->lessons->contains($lesson) && $lesson->getCourse() === $this) {
-            $lesson->setCourse(null);
-        }
-
+        // A Lesson must always belong to a Course.
+        // Removing it from the collection must not detach it.
         return $this;
     }
 }

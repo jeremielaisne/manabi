@@ -148,7 +148,7 @@ class Exercise
         return $this->lesson;
     }
 
-    public function setLesson(?Lesson $lesson): static
+    public function setLesson(Lesson $lesson): static
     {
         if ($this->lesson === $lesson) {
             return $this;
@@ -163,7 +163,7 @@ class Exercise
         }
 
         // Add the exercise to the new lesson
-        if ($lesson !== null && !$lesson->getExercises()->contains($this)) {
+        if (!$lesson->getExercises()->contains($this)) {
             $lesson->getExercises()->add($this);
         }
 

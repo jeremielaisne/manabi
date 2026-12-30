@@ -31,8 +31,7 @@ class LearningDomain
     #[ORM\OneToMany(
         mappedBy: 'learningDomain',
         targetEntity: Subject::class,
-        cascade: ['persist', 'remove'],
-        orphanRemoval: true,
+        cascade: ['persist'],
     )]
     private Collection $subjects;
 
@@ -105,10 +104,8 @@ class LearningDomain
 
     public function removeSubject(Subject $subject): static
     {
-        if ($this->subjects->contains($subject) && $subject->getLearningDomain() === $this) {
-            $subject->setLearningDomain(null);
-        }
-
+        // A Subject must always belong to a LearningDomain.
+        // Removing it from the collection must not detach it.
         return $this;
     }
 }

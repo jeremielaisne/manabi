@@ -42,8 +42,7 @@ class Subject
     #[ORM\OneToMany(
         mappedBy: 'subject',
         targetEntity: Course::class,
-        cascade: ['persist', 'remove'],
-        orphanRemoval: true,
+        cascade: ['persist'],
     )]
     private Collection $courses;
 
@@ -135,7 +134,7 @@ class Subject
         return $this->learningDomain;
     }
 
-    public function setLearningDomain(?LearningDomain $learningDomain): static
+    public function setLearningDomain(LearningDomain $learningDomain): static
     {
         if ($this->learningDomain === $learningDomain) {
             return $this;
@@ -148,7 +147,7 @@ class Subject
             $oldLearningDomain->getSubjects()->removeElement($this);
         }
 
-        if ($learningDomain !== null && !$learningDomain->getSubjects()->contains($this)) {
+        if (!$learningDomain->getSubjects()->contains($this)) {
             $learningDomain->getSubjects()->add($this);
         }
 
@@ -175,10 +174,8 @@ class Subject
 
     public function removeCourse(Course $course): static
     {
-        if ($this->courses->contains($course) && $course->getSubject() === $this) {
-            $course->setSubject(null);
-        }
-
+        // A Course must always belong to a Subject.
+        // Removing it from the collection must not detach it.
         return $this;
     }
 }
