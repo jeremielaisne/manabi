@@ -33,7 +33,7 @@ jobs:
           coverage: none
 
       - name: Install Composer dependencies
-        uses: ramsey/composer-install@v3
+        run: composer install --prefer-dist --no-progress --no-interaction
 
       - name: Check PHP syntax
         run: |
