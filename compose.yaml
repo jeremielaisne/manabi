@@ -7,7 +7,7 @@ services:
       dockerfile: docker/php/Dockerfile
     container_name: manabi_php
     ports:
-      - "8081:8000"
+      - "127.0.0.1:8081:8000"
     volumes:
       - ./app:/app
       - composer_data:/root/.composer
