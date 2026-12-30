@@ -6,6 +6,7 @@ use App\Entity\Course;
 use App\Entity\Lesson;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
@@ -16,11 +17,19 @@ class LessonType extends AbstractType
         $builder
             ->add('title')
             ->add('slug')
-            ->add('introduction')
-            ->add('content')
-            ->add('examples')
-            ->add('summary')
-            ->add('position')
+            ->add('introduction', null, [
+                'required' => false,
+            ])
+            ->add('content', null, [
+                'required' => false,
+            ])
+            ->add('examples', null, [
+                'required' => false,
+            ])
+            ->add('summary', null, [
+                'required' => false,
+            ])
+            ->add('position', IntegerType::class)
             ->add('course', EntityType::class, [
                 'class' => Course::class,
                 'choice_label' => 'title',

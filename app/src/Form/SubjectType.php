@@ -16,16 +16,16 @@ class SubjectType extends AbstractType
         $builder
             ->add('name')
             ->add('slug')
-            ->add('description')
-            ->add('icon')
-            ->add('isActive')
-            ->add('createdAt', null, [
-                'widget' => 'single_text'
+            ->add('description', null, [
+                'required' => false,
             ])
+            ->add('icon', null, [
+                'required' => false,
+            ])
+            ->add('isActive')
             ->add('learningDomain', EntityType::class, [
                 'class' => LearningDomain::class,
                 'choice_label' => 'name',
-                'placeholder' => 'Select a learning domain',
             ])
         ;
     }

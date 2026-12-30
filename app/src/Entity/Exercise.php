@@ -5,6 +5,7 @@ namespace App\Entity;
 use App\Repository\ExerciseRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: ExerciseRepository::class)]
 class Exercise
@@ -15,9 +16,13 @@ class Exercise
     private ?int $id = null;
 
     #[ORM\Column(length: 150)]
+    #[Assert\NotBlank]
+    #[Assert\Length(max: 150)]
     private ?string $title = null;
 
     #[ORM\Column(length: 50)]
+    #[Assert\NotBlank]
+    #[Assert\Length(max: 50)]
     private ?string $type = null;
 
     #[ORM\Column(type: Types::TEXT, nullable: true)]
@@ -36,10 +41,12 @@ class Exercise
     private ?string $explanation = null;
 
     #[ORM\Column]
+    #[Assert\NotNull]
     private ?int $position = null;
 
     #[ORM\ManyToOne(inversedBy: 'exercises')]
     #[ORM\JoinColumn(nullable: false)]
+    #[Assert\NotNull]
     private ?Lesson $lesson = null;
 
     public function getId(): ?int
@@ -136,7 +143,7 @@ class Exercise
         return $this->position;
     }
 
-    public function setPosition(int $position): static
+    public function setPosition(?int $position): static
     {
         $this->position = $position;
 
