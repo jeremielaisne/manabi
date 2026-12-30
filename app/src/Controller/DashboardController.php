@@ -13,7 +13,7 @@ final class DashboardController extends AbstractController
     public function index(LearningDomainRepository $domainRepository): Response
     {
         return $this->render('dashboard/index.html.twig', [
-            'domains' => $domainRepository->findAll(),
+            'domains' => $domainRepository->findAllOrdered(),
         ]);
     }
 }

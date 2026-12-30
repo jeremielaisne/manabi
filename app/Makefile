@@ -1,40 +1,44 @@
-```makefile
 # ==========================================
 # MANABI - Makefile
 # ==========================================
 
-.PHONY: help build up down restart install install-sql terminal logs ps \
+.PHONY: help build up down restart install install-sql terminal logs ps require-php \
         composer console cache-clear migrate migration fixtures test lint
 
-# Service PHP Docker
-PHP = docker compose exec php
+# Resolve the repository from this Makefile so Compose always loads the root
+# SQLite configuration, even when Make is invoked from app/ or another folder.
+MAKEFILE_DIR := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
+REPOSITORY_ROOT := $(abspath $(MAKEFILE_DIR)/..)
+COMPOSE := docker compose -f "$(REPOSITORY_ROOT)/compose.yaml"
+PHP := $(COMPOSE) exec -T php
+PHP_TTY := $(COMPOSE) exec php
 
 # Commande par défaut
 help:
 	@echo ""
-	@echo " MANABI - Commandes disponibles"
+	@echo " MANABI - Commandes disponibles (depuis la racine du dépôt)"
 	@echo " --------------------------------"
 	@echo " make build          Construire les images Docker"
 	@echo " make up             Démarrer les conteneurs"
-	@echo " make down           Arrêter les conteneurs"
-	@echo " make restart        Redémarrer les conteneurs"
-	@echo " make install        Installation complète du projet"
-	@echo " make install-sql    Initialiser la base de données"
+	@echo " make down           Arrêter les conteneurs de la configuration racine"
+	@echo " make restart        (Re)démarrer les conteneurs"
+	@echo " make install        Construire, démarrer et installer les dépendances"
+	@echo " make install-sql    Créer la base si nécessaire et appliquer les migrations"
 	@echo " make terminal       Ouvrir un terminal dans PHP"
 	@echo " make logs           Afficher les logs Docker"
 	@echo " make ps             État des conteneurs"
 	@echo ""
 	@echo " Symfony / Doctrine"
-	@echo " make console        Ouvrir la console Symfony"
+	@echo " make console        Afficher l'aide de la console Symfony"
 	@echo " make cache-clear    Vider le cache Symfony"
 	@echo " make migrate        Exécuter les migrations"
 	@echo " make migration      Générer une migration"
-	@echo " make fixtures       Charger les fixtures (efface les données)"
+	@echo " make fixtures       Charger les fixtures (purge les données existantes)"
 	@echo " make test           Lancer les tests"
-	@echo " make lint           Vérifier la syntaxe PHP"
+	@echo " make lint           Vérifier le conteneur Symfony et les templates Twig"
 	@echo ""
 	@echo " Composer"
-	@echo " make composer       Ouvrir Composer"
+	@echo ' make composer COMPOSER_ARGS="validate"'
 	@echo ""
 
 # ==========================================
@@ -42,25 +46,28 @@ help:
 # ==========================================
 
 build:
-	docker compose build
+	$(COMPOSE) build
 
 up:
-	docker compose up -d
+	$(COMPOSE) up -d
 
 down:
-	docker compose down
+	$(COMPOSE) down
 
-restart:
-	docker compose restart
+restart: up
+	$(COMPOSE) restart
 
 logs:
-	docker compose logs -f
+	$(COMPOSE) logs -f
 
 ps:
-	docker compose ps
+	$(COMPOSE) ps
 
-terminal:
-	$(PHP) sh
+require-php:
+	@$(COMPOSE) ps --status running --services | grep -qx php || { echo "Le service PHP n'est pas démarré. Lancez 'make up' depuis la racine du dépôt." >&2; exit 1; }
+
+terminal: require-php
+	$(PHP_TTY) sh
 
 # ==========================================
 # Installation
@@ -70,7 +77,7 @@ install: build up
 	$(PHP) composer install
 	@echo "Installation terminée."
 
-install-sql:
+install-sql: require-php
 	$(PHP) php bin/console doctrine:database:create --if-not-exists
 	$(PHP) php bin/console doctrine:migrations:migrate --no-interaction
 
@@ -78,36 +85,36 @@ install-sql:
 # Symfony
 # ==========================================
 
-console:
+console: require-php
 	$(PHP) php bin/console
 
-cache-clear:
+cache-clear: require-php
 	$(PHP) php bin/console cache:clear
 
-migrate:
+migrate: require-php
 	$(PHP) php bin/console doctrine:migrations:migrate --no-interaction
 
-migration:
+migration: require-php
 	$(PHP) php bin/console make:migration
 
-fixtures:
+fixtures: require-php
 	$(PHP) php bin/console doctrine:fixtures:load
 
 # ==========================================
 # Composer
 # ==========================================
 
-composer:
-	$(PHP) composer
+composer: require-php
+	@if [ -z "$(strip $(COMPOSER_ARGS))" ]; then echo 'Usage: make composer COMPOSER_ARGS="validate"' >&2; exit 2; fi
+	$(PHP) composer $(COMPOSER_ARGS)
 
 # ==========================================
 # Qualité / Tests
 # ==========================================
 
-test:
+test: require-php
 	$(PHP) php bin/phpunit
 
-lint:
+lint: require-php
 	$(PHP) php bin/console lint:container
 	$(PHP) php bin/console lint:twig templates
-```

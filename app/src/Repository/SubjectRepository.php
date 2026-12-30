@@ -16,6 +16,12 @@ class SubjectRepository extends ServiceEntityRepository
         parent::__construct($registry, Subject::class);
     }
 
+    /** @return list<Subject> */
+    public function findAllOrdered(): array
+    {
+        return $this->findBy([], ['name' => 'ASC', 'id' => 'ASC']);
+    }
+
 //    /**
 //     * @return Subject[] Returns an array of Subject objects
 //     */

@@ -3,6 +3,7 @@
 namespace App\Repository;
 
 use App\Entity\Course;
+use App\Entity\Subject;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -14,6 +15,18 @@ class CourseRepository extends ServiceEntityRepository
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, Course::class);
+    }
+
+    /** @return list<Course> */
+    public function findAllOrdered(): array
+    {
+        return $this->findBy([], ['position' => 'ASC', 'id' => 'ASC']);
+    }
+
+    /** @return list<Course> */
+    public function findOrderedForSubject(Subject $subject): array
+    {
+        return $this->findBy(['subject' => $subject], ['position' => 'ASC', 'id' => 'ASC']);
     }
 
 //    /**

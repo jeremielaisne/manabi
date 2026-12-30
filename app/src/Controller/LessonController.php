@@ -5,6 +5,7 @@ namespace App\Controller;
 use App\Entity\Lesson;
 use App\Form\LessonType;
 use App\Repository\CourseRepository;
+use App\Repository\ExerciseRepository;
 use App\Repository\LessonRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -19,7 +20,7 @@ final class LessonController extends AbstractController
     public function index(LessonRepository $lessonRepository): Response
     {
         return $this->render('lesson/index.html.twig', [
-            'lessons' => $lessonRepository->findAll(),
+            'lessons' => $lessonRepository->findAllOrdered(),
         ]);
     }
 
@@ -60,15 +61,16 @@ final class LessonController extends AbstractController
     }
 
     #[Route('/{id}', name: 'app_lesson_show', methods: ['GET'])]
-    public function show(Lesson $lesson): Response
+    public function show(Lesson $lesson, LessonRepository $lessonRepository, ExerciseRepository $exerciseRepository): Response
     {
         $course = $lesson->getCourse();
 
-        $lessons = $course->getLessons()->toArray();
-        $exercises = $lesson->getExercises();
+        if (null === $course) {
+            throw new \LogicException('A persisted lesson must belong to a course.');
+        }
 
-        // Sort lessons by position
-        usort($lessons, fn($a, $b) => $a->getPosition() <=> $b->getPosition());
+        $lessons = $lessonRepository->findOrderedForCourse($course);
+        $exercises = $exerciseRepository->findOrderedForLesson($lesson);
 
         $currentIndex = array_search($lesson, $lessons, true);
 

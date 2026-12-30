@@ -3,6 +3,7 @@
 namespace App\Repository;
 
 use App\Entity\Exercise;
+use App\Entity\Lesson;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -14,6 +15,18 @@ class ExerciseRepository extends ServiceEntityRepository
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, Exercise::class);
+    }
+
+    /** @return list<Exercise> */
+    public function findAllOrdered(): array
+    {
+        return $this->findBy([], ['position' => 'ASC', 'id' => 'ASC']);
+    }
+
+    /** @return list<Exercise> */
+    public function findOrderedForLesson(Lesson $lesson): array
+    {
+        return $this->findBy(['lesson' => $lesson], ['position' => 'ASC', 'id' => 'ASC']);
     }
 
 //    /**

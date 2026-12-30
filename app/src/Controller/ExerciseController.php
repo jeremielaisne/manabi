@@ -20,7 +20,7 @@ final class ExerciseController extends AbstractController
     public function index(ExerciseRepository $exerciseRepository): Response
     {
         return $this->render('exercise/index.html.twig', [
-            'exercises' => $exerciseRepository->findAll(),
+            'exercises' => $exerciseRepository->findAllOrdered(),
         ]);
     }
 

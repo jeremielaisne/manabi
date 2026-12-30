@@ -4,6 +4,7 @@ namespace App\Form;
 
 use App\Entity\Course;
 use App\Entity\Subject;
+use App\Repository\SubjectRepository;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
@@ -24,6 +25,9 @@ class CourseType extends AbstractType
             ->add('subject', EntityType::class, [
                 'class' => Subject::class,
                 'choice_label' => 'id',
+                'query_builder' => static fn (SubjectRepository $repository) => $repository->createQueryBuilder('subject')
+                    ->orderBy('subject.name', 'ASC')
+                    ->addOrderBy('subject.id', 'ASC'),
             ])
         ;
     }

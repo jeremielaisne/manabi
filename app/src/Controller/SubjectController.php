@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Entity\Subject;
 use App\Form\SubjectType;
+use App\Repository\CourseRepository;
 use App\Repository\SubjectRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -18,7 +19,7 @@ final class SubjectController extends AbstractController
     public function index(SubjectRepository $subjectRepository): Response
     {
         return $this->render('subject/index.html.twig', [
-            'subjects' => $subjectRepository->findAll(),
+            'subjects' => $subjectRepository->findAllOrdered(),
         ]);
     }
 
@@ -43,11 +44,11 @@ final class SubjectController extends AbstractController
     }
 
     #[Route('/{id}', name: 'app_subject_show', methods: ['GET'])]
-    public function show(Subject $subject): Response
+    public function show(Subject $subject, CourseRepository $courseRepository): Response
     {
         return $this->render('subject/show.html.twig', [
             'subject' => $subject,
-            'courses' => $subject->getCourses(),
+            'courses' => $courseRepository->findOrderedForSubject($subject),
         ]);
     }
 

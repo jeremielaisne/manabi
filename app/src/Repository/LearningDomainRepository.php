@@ -16,6 +16,20 @@ class LearningDomainRepository extends ServiceEntityRepository
         parent::__construct($registry, LearningDomain::class);
     }
 
+    /** @return list<LearningDomain> */
+    public function findAllOrdered(): array
+    {
+        return $this->createQueryBuilder('domain')
+            ->leftJoin('domain.subjects', 'subject')
+            ->addSelect('subject')
+            ->orderBy('domain.name', 'ASC')
+            ->addOrderBy('domain.id', 'ASC')
+            ->addOrderBy('subject.name', 'ASC')
+            ->addOrderBy('subject.id', 'ASC')
+            ->getQuery()
+            ->getResult();
+    }
+
 //    /**
 //     * @return LearningDomain[] Returns an array of LearningDomain objects
 //     */
