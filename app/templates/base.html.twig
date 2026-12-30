@@ -35,8 +35,12 @@
                 <span class="avatar">J</span>
                 <div>
                     <strong>Mon espace</strong>
-                    <small>Apprenant</small>
+                    <small>Administrateur</small>
                 </div>
+                <form method="post" action="{{ path('app_logout') }}" class="logout-form">
+                    <input type="hidden" name="_csrf_token" data-controller="csrf-protection" value="{{ csrf_token('logout') }}">
+                    <button type="submit" class="logout-button">Déconnexion</button>
+                </form>
             </div>
         </aside>
 

@@ -91,6 +91,26 @@
     margin-top: 4px;
 }
 
+.logout-form {
+    margin-left: auto;
+}
+
+.logout-button {
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--muted);
+    cursor: pointer;
+    font: inherit;
+    font-size: 12px;
+}
+
+.logout-button:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+}
+
 .main-content {
     margin-left: 250px;
 }

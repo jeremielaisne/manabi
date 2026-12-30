@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Connexion - Manabi</title>
+    <link rel="stylesheet" href="{{ asset('styles/app.css') }}">
+    {% block javascripts %}
+        {% block importmap %}{{ importmap('app') }}{% endblock %}
+    {% endblock %}
+</head>
+<body class="login-page">
+    <main class="login-card">
+        <a href="{{ path('app_login') }}" class="login-brand">
+            <span class="brand-icon">学</span>
+            <span>manabi</span>
+        </a>
+
+        <h1>Connexion</h1>
+        <p class="login-intro">Connecte-toi pour retrouver ton espace d’apprentissage.</p>
+
+        {% if has_error %}
+            <div class="login-error" role="alert">Identifiant ou mot de passe incorrect.</div>
+        {% endif %}
+
+        <form method="post" action="{{ path('app_login') }}" class="login-form">
+            <label for="username">Identifiant</label>
+            <input id="username" type="text" name="_username" value="{{ last_username }}" autocomplete="username" required autofocus>
+
+            <label for="password">Mot de passe</label>
+            <input id="password" type="password" name="_password" autocomplete="current-password" required>
+
+            <input type="hidden" name="_csrf_token" data-controller="csrf-protection" value="{{ csrf_token('authenticate') }}">
+            <button type="submit" class="btn btn-primary login-submit">Se connecter</button>
+        </form>
+    </main>
+</body>
+</html>
