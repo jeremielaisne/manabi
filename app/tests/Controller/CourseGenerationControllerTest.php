@@ -1,0 +1,190 @@
+<?php
+
+namespace App\Tests\Controller;
+
+use App\Entity\Course;
+use App\Entity\LearningDomain;
+use App\Entity\Subject;
+use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Tools\SchemaTool;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+
+final class CourseGenerationControllerTest extends WebTestCase
+{
+    private const TEST_USERNAME = 'course-generation-test-admin';
+    private const TEST_PASSWORD = 'test-password-only-for-course-generation';
+
+    private KernelBrowser $client;
+
+    /**
+     * @var array<string, array{server_exists: bool, server: mixed, env_exists: bool, env: mixed, process: string|false}>
+     */
+    private array $originalEnvironment = [];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->setEnvironmentVariable('APP_ENV', 'test');
+        $this->setEnvironmentVariable('MANABI_ADMIN_USERNAME', self::TEST_USERNAME);
+        $this->setEnvironmentVariable(
+            'MANABI_ADMIN_PASSWORD_HASH',
+            password_hash(self::TEST_PASSWORD, PASSWORD_BCRYPT, ['cost' => 4])
+        );
+        $this->setEnvironmentVariable('DATABASE_URL', 'sqlite:///:memory:');
+
+        $this->client = static::createClient();
+        $this->client->disableReboot();
+
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        $entityManager->getConfiguration()->setUseSchemaEditorApi(true);
+        (new SchemaTool($entityManager))->createSchema($entityManager->getMetadataFactory()->getAllMetadata());
+        $this->createSubject($entityManager, 'Anglais', 'english');
+    }
+
+    protected function tearDown(): void
+    {
+        foreach ($this->originalEnvironment as $name => $values) {
+            if ($values['server_exists']) {
+                $_SERVER[$name] = $values['server'];
+            } else {
+                unset($_SERVER[$name]);
+            }
+
+            if ($values['env_exists']) {
+                $_ENV[$name] = $values['env'];
+            } else {
+                unset($_ENV[$name]);
+            }
+
+            if (false === $values['process']) {
+                putenv($name);
+            } else {
+                putenv($name.'='.$values['process']);
+            }
+        }
+
+        parent::tearDown();
+    }
+
+    public function testAnonymousVisitorIsRedirectedToLogin(): void
+    {
+        $this->client->request('GET', '/admin/course-generation');
+
+        self::assertResponseRedirects('/login');
+    }
+
+    public function testAdministratorCanViewTheFormAndExistingSubjects(): void
+    {
+        $this->loginAsAdministrator();
+        $crawler = $this->client->request('GET', '/admin/course-generation');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('h1', 'Configurer une génération');
+        self::assertSelectorExists('form[name="course_generation_parameters"]');
+        self::assertSelectorExists('select[name="course_generation_parameters[subject]"]');
+        self::assertSelectorExists('input[name="course_generation_parameters[theme]"]');
+        self::assertSelectorExists('select[name="course_generation_parameters[level]"]');
+        self::assertSelectorExists('input[name="course_generation_parameters[lessonCount]"]');
+        self::assertSelectorExists('input[name="course_generation_parameters[exercisesPerLesson]"]');
+        self::assertSelectorExists('a[href="/"]');
+        self::assertSelectorExists(sprintf('select[name="course_generation_parameters[subject]"] option[value="%d"]', $this->subjectId()));
+        self::assertSelectorTextContains(
+            sprintf('select[name="course_generation_parameters[subject]"] option[value="%d"]', $this->subjectId()),
+            'Anglais'
+        );
+        self::assertSelectorExists('a[href="/admin/course-generation"]');
+        self::assertGreaterThanOrEqual(2, $crawler->filter('select[name="course_generation_parameters[subject]"] option')->count());
+    }
+
+    public function testInvalidThemeAndOutOfRangeCountsAreRejected(): void
+    {
+        $subject = $this->subjectId();
+        $this->loginAsAdministrator();
+        $crawler = $this->client->request('GET', '/admin/course-generation');
+        $form = $crawler->selectButton('Valider les paramètres')->form([
+            'course_generation_parameters[subject]' => (string) $subject,
+            'course_generation_parameters[theme]' => '   ',
+            'course_generation_parameters[level]' => 'beginner',
+            'course_generation_parameters[lessonCount]' => '2',
+            'course_generation_parameters[exercisesPerLesson]' => '6',
+        ]);
+
+        $this->client->submit($form);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorExists('.generation-form ul li');
+        self::assertSelectorNotExists('[role="status"]');
+    }
+
+    public function testValidParametersAreAcceptedWithoutGeneratingOrSavingACourse(): void
+    {
+        $subject = $this->subjectId();
+        $this->loginAsAdministrator();
+        $crawler = $this->client->request('GET', '/admin/course-generation');
+        $form = $crawler->selectButton('Valider les paramètres')->form([
+            'course_generation_parameters[subject]' => (string) $subject,
+            'course_generation_parameters[theme]' => 'Le prétérit',
+            'course_generation_parameters[level]' => 'beginner',
+            'course_generation_parameters[lessonCount]' => '5',
+            'course_generation_parameters[exercisesPerLesson]' => '3',
+        ]);
+
+        $this->client->submit($form);
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('[role="status"]');
+        self::assertSelectorTextContains('[role="status"]', 'La génération n’est pas encore disponible');
+        self::assertSame(0, static::getContainer()->get(EntityManagerInterface::class)->getRepository(Course::class)->count([]));
+    }
+
+    private function loginAsAdministrator(): void
+    {
+        $crawler = $this->client->request('GET', '/login');
+        $this->client->submit($crawler->selectButton('Se connecter')->form([
+            '_username' => self::TEST_USERNAME,
+            '_password' => self::TEST_PASSWORD,
+        ]));
+
+        self::assertResponseRedirects('/');
+    }
+
+    private function createSubject(EntityManagerInterface $entityManager, string $name, string $slug): Subject
+    {
+        $domain = (new LearningDomain())->setName('Langues')->setSlug('languages');
+        $subject = (new Subject())->setName($name)->setSlug($slug)->setIsActive(true);
+        $subject->setLearningDomain($domain);
+        $entityManager->persist($domain);
+        $entityManager->flush();
+
+        return $subject;
+    }
+
+    private function subjectId(): int
+    {
+        $subject = static::getContainer()->get(EntityManagerInterface::class)
+            ->getRepository(Subject::class)
+            ->findOneBy(['name' => 'Anglais']);
+
+        self::assertInstanceOf(Subject::class, $subject);
+        self::assertNotNull($subject->getId());
+
+        return $subject->getId();
+    }
+
+    private function setEnvironmentVariable(string $name, string $value): void
+    {
+        $this->originalEnvironment[$name] = [
+            'server_exists' => array_key_exists($name, $_SERVER),
+            'server' => $_SERVER[$name] ?? null,
+            'env_exists' => array_key_exists($name, $_ENV),
+            'env' => $_ENV[$name] ?? null,
+            'process' => getenv($name),
+        ];
+
+        $_SERVER[$name] = $value;
+        $_ENV[$name] = $value;
+        putenv($name.'='.$value);
+    }
+}
