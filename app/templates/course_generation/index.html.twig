@@ -17,9 +17,11 @@
         <section class="generation-card" aria-labelledby="generation-form-title">
             <h2 id="generation-form-title">Paramètres pédagogiques</h2>
 
-            {% if parameters_valid %}
+            {% if generation_error is not null %}
+                <div class="generation-error" role="alert">{{ generation_error }}</div>
+            {% elseif generated_course is not null %}
                 <div class="generation-notice" role="status">
-                    Les paramètres sont valides. La génération n’est pas encore disponible, car aucun fournisseur IA n’est intégré.
+                    Le cours a été généré et son contenu validé. Il est prêt pour la prochaine étape de prévisualisation. Aucun cours n’a été enregistré.
                 </div>
             {% endif %}
 
@@ -35,12 +37,12 @@
                 </div>
 
                 <div class="generation-actions">
-                    <button class="btn-primary" type="submit">Valider les paramètres</button>
+                    <button class="btn-primary" type="submit">Générer le cours</button>
                     <a class="generation-cancel" href="{{ path('app_dashboard') }}">Annuler</a>
                 </div>
             {{ form_end(form) }}
 
-            <p class="generation-footnote">Cette étape ne crée aucun cours et n’enregistre aucune donnée.</p>
+            <p class="generation-footnote">Le contenu généré n’est pas enregistré en base de données à cette étape.</p>
         </section>
     </section>
 {% endblock %}

@@ -2,6 +2,7 @@
 
 namespace App\Tests\Controller;
 
+use App\AI\CourseGeneration\OpenAiResponsesClient;
 use App\Entity\Course;
 use App\Entity\LearningDomain;
 use App\Entity\Subject;
@@ -9,6 +10,8 @@ use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\Response\MockResponse;
 
 final class CourseGenerationControllerTest extends WebTestCase
 {
@@ -103,7 +106,7 @@ final class CourseGenerationControllerTest extends WebTestCase
         $subject = $this->subjectId();
         $this->loginAsAdministrator();
         $crawler = $this->client->request('GET', '/admin/course-generation');
-        $form = $crawler->selectButton('Valider les paramètres')->form([
+        $form = $crawler->selectButton('Générer le cours')->form([
             'course_generation_parameters[subject]' => (string) $subject,
             'course_generation_parameters[theme]' => '   ',
             'course_generation_parameters[level]' => 'beginner',
@@ -118,12 +121,13 @@ final class CourseGenerationControllerTest extends WebTestCase
         self::assertSelectorNotExists('[role="status"]');
     }
 
-    public function testValidParametersAreAcceptedWithoutGeneratingOrSavingACourse(): void
+    public function testValidParametersGenerateAValidatedResultWithoutSavingACourse(): void
     {
         $subject = $this->subjectId();
+        $this->installGeneratedResponse();
         $this->loginAsAdministrator();
         $crawler = $this->client->request('GET', '/admin/course-generation');
-        $form = $crawler->selectButton('Valider les paramètres')->form([
+        $form = $crawler->selectButton('Générer le cours')->form([
             'course_generation_parameters[subject]' => (string) $subject,
             'course_generation_parameters[theme]' => 'Le prétérit',
             'course_generation_parameters[level]' => 'beginner',
@@ -135,8 +139,61 @@ final class CourseGenerationControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('[role="status"]');
-        self::assertSelectorTextContains('[role="status"]', 'La génération n’est pas encore disponible');
+        self::assertSelectorTextContains('[role="status"]', 'Le cours a été généré et son contenu validé');
+        self::assertSelectorTextContains('[role="status"]', 'Aucun cours n’a été enregistré');
         self::assertSame(0, static::getContainer()->get(EntityManagerInterface::class)->getRepository(Course::class)->count([]));
+    }
+
+    private function installGeneratedResponse(): void
+    {
+        $lessons = [];
+        for ($lessonPosition = 1; $lessonPosition <= 5; ++$lessonPosition) {
+            $exercises = [];
+            for ($exercisePosition = 1; $exercisePosition <= 3; ++$exercisePosition) {
+                $answer = sprintf('answer-%d', $exercisePosition);
+                $exercises[] = [
+                    'title' => sprintf('Question %d', $exercisePosition),
+                    'type' => 'multiple_choice',
+                    'instruction' => null,
+                    'question' => sprintf('Question for lesson %d?', $lessonPosition),
+                    'choices' => [$answer, 'option-b', 'option-c'],
+                    'correctAnswer' => [$answer],
+                    'explanation' => 'Explication pédagogique.',
+                    'position' => $exercisePosition,
+                ];
+            }
+
+            $lessons[] = [
+                'title' => sprintf('Leçon %d', $lessonPosition),
+                'introduction' => null,
+                'content' => 'Contenu de la leçon.',
+                'examples' => null,
+                'summary' => 'Résumé de la leçon.',
+                'position' => $lessonPosition,
+                'exercises' => $exercises,
+            ];
+        }
+
+        $generatedJson = json_encode([
+            'course' => ['title' => 'Cours généré', 'description' => 'Description du cours.'],
+            'lessons' => $lessons,
+        ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+        $responseBody = json_encode([
+            'status' => 'completed',
+            'output' => [[
+                'type' => 'message',
+                'content' => [['type' => 'output_text', 'text' => $generatedJson]],
+            ]],
+        ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+
+        static::getContainer()->set(
+            OpenAiResponsesClient::class,
+            new OpenAiResponsesClient(
+                new MockHttpClient(new MockResponse($responseBody)),
+                'test-api-key',
+                'test-model'
+            )
+        );
     }
 
     private function loginAsAdministrator(): void

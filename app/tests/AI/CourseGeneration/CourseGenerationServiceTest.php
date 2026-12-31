@@ -1,0 +1,170 @@
+<?php
+
+namespace App\Tests\AI\CourseGeneration;
+
+use App\AI\CourseGeneration\CourseGenerationException;
+use App\AI\CourseGeneration\CourseGenerationService;
+use App\AI\CourseGeneration\GeneratedCourseJsonValidator;
+use App\AI\CourseGeneration\GenerationParameters;
+use App\AI\CourseGeneration\OpenAiResponsesClient;
+use App\Entity\Subject;
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\Response\MockResponse;
+use Symfony\Component\Validator\Validation;
+
+final class CourseGenerationServiceTest extends TestCase
+{
+    public function testPassesRequestedSubjectThemeLevelAndCountsToOpenAiAndReturnsValidatedData(): void
+    {
+        $requestPayload = null;
+        $generatedJson = $this->generatedJson(3, 4);
+        $httpClient = new MockHttpClient(static function (string $method, string $url, array $options) use (&$requestPayload, $generatedJson): MockResponse {
+            $requestPayload = json_decode($options['body'], true, 512, JSON_THROW_ON_ERROR);
+
+            return new MockResponse(self::responseBody($generatedJson));
+        });
+        $service = $this->service($httpClient);
+        $parameters = new GenerationParameters($this->subject('Anglais'), 'Le prétérit', 'intermediate', 3, 4);
+
+        $result = $service->generate($parameters);
+
+        self::assertIsArray($requestPayload);
+        self::assertStringContainsString('"subject":"Anglais"', $requestPayload['input']);
+        self::assertStringContainsString('"theme":"Le prétérit"', $requestPayload['input']);
+        self::assertStringContainsString('"level":"intermediate"', $requestPayload['input']);
+        self::assertStringContainsString('"lesson_count":3', $requestPayload['input']);
+        self::assertStringContainsString('"exercises_per_lesson":4', $requestPayload['input']);
+        self::assertStringContainsString('en anglais', $requestPayload['instructions']);
+        self::assertSame('json_schema', $requestPayload['text']['format']['type']);
+        self::assertTrue($requestPayload['text']['format']['strict']);
+        self::assertSame(3, $requestPayload['text']['format']['schema']['properties']['lessons']['minItems']);
+        self::assertSame(3, $requestPayload['text']['format']['schema']['properties']['lessons']['maxItems']);
+        self::assertSame(4, $requestPayload['text']['format']['schema']['properties']['lessons']['items']['properties']['exercises']['minItems']);
+        self::assertSame(4, $requestPayload['text']['format']['schema']['properties']['lessons']['items']['properties']['exercises']['maxItems']);
+        self::assertSame('Course generated for testing', $result['course']['title']);
+        self::assertCount(3, $result['lessons']);
+        self::assertCount(4, $result['lessons'][0]['exercises']);
+    }
+
+    public function testNonEnglishSubjectRequestsFrenchContentAndExplanations(): void
+    {
+        $instructions = null;
+        $generatedJson = $this->generatedJson(3, 3);
+        $httpClient = new MockHttpClient(static function (string $method, string $url, array $options) use (&$instructions, $generatedJson): MockResponse {
+            $instructions = $options['body'];
+
+            return new MockResponse(self::responseBody($generatedJson));
+        });
+        $service = $this->service($httpClient);
+
+        $service->generate(new GenerationParameters($this->subject('Musique'), 'Les intervalles', 'beginner', 3, 3));
+
+        self::assertIsString($instructions);
+        $payload = json_decode($instructions, true, 512, JSON_THROW_ON_ERROR);
+        self::assertStringContainsString('en français', $payload['instructions']);
+        self::assertStringContainsString('« Musique »', $payload['instructions']);
+    }
+
+    public function testRejectsNonconformingGeneratedJson(): void
+    {
+        $httpClient = new MockHttpClient(new MockResponse(self::responseBody('{"course":{},"lessons":[]}')));
+
+        $this->expectException(CourseGenerationException::class);
+        $this->expectExceptionMessage('ne respecte pas le contrat');
+
+        $this->service($httpClient)->generate(new GenerationParameters($this->subject('Anglais'), 'Theme', 'beginner', 3, 3));
+    }
+
+    public function testInvalidParametersAreRejectedBeforeCallingOpenAi(): void
+    {
+        $httpClient = new MockHttpClient(new MockResponse(self::responseBody('{}')));
+
+        try {
+            $this->service($httpClient)->generate(new GenerationParameters(null, 'Theme', 'beginner', 3, 3));
+            self::fail('Expected invalid parameters to be rejected.');
+        } catch (CourseGenerationException $exception) {
+            self::assertStringContainsString('paramètres', $exception->getMessage());
+        }
+
+        self::assertSame(0, $httpClient->getRequestsCount());
+    }
+
+    private function service(MockHttpClient $httpClient): CourseGenerationService
+    {
+        return new CourseGenerationService(
+            new OpenAiResponsesClient($httpClient, 'test-api-key', 'test-model'),
+            new GeneratedCourseJsonValidator(),
+            Validation::createValidatorBuilder()->enableAttributeMapping()->getValidator()
+        );
+    }
+
+    private function subject(string $name): Subject
+    {
+        return new class($name) extends Subject {
+            public function __construct(string $name)
+            {
+                parent::__construct();
+                $this->setName($name);
+            }
+
+            public function getId(): int
+            {
+                return 1;
+            }
+        };
+    }
+
+    private function generatedJson(int $lessonCount, int $exerciseCount): string
+    {
+        $lessons = [];
+        for ($lessonPosition = 1; $lessonPosition <= $lessonCount; ++$lessonPosition) {
+            $exercises = [];
+            for ($exercisePosition = 1; $exercisePosition <= $exerciseCount; ++$exercisePosition) {
+                $answer = sprintf('answer-%d', $exercisePosition);
+                $exercises[] = [
+                    'title' => sprintf('Question %d', $exercisePosition),
+                    'type' => 'multiple_choice',
+                    'instruction' => null,
+                    'question' => sprintf('Question for lesson %d?', $lessonPosition),
+                    'choices' => [$answer, 'option-b', 'option-c'],
+                    'correctAnswer' => [$answer],
+                    'explanation' => 'Explanation in French.',
+                    'position' => $exercisePosition,
+                ];
+            }
+
+            $lessons[] = [
+                'title' => sprintf('Lesson %d', $lessonPosition),
+                'introduction' => null,
+                'content' => 'Content for this lesson.',
+                'examples' => null,
+                'summary' => 'Lesson summary.',
+                'position' => $lessonPosition,
+                'exercises' => $exercises,
+            ];
+        }
+
+        return json_encode([
+            'course' => [
+                'title' => 'Course generated for testing',
+                'description' => 'A course description.',
+            ],
+            'lessons' => $lessons,
+        ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+    }
+
+    private static function responseBody(string $generatedJson): string
+    {
+        return json_encode([
+            'status' => 'completed',
+            'output' => [[
+                'type' => 'message',
+                'content' => [[
+                    'type' => 'output_text',
+                    'text' => $generatedJson,
+                ]],
+            ]],
+        ], JSON_THROW_ON_ERROR);
+    }
+}

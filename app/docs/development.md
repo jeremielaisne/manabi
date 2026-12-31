@@ -94,7 +94,7 @@ The current domain hierarchy is `LearningDomain → Subject → Course → Lesso
 - **Fixtures** in `app/src/DataFixtures/` provide initial learning domains and subjects. Loading fixtures may purge existing data.
 - **Tests** are in `app/tests/`; PHPUnit is configured by `app/phpunit.dist.xml`.
 
-There is no general `Service/` directory. The dedicated `app/src/AI/CourseGeneration/` namespace contains generation parameters, contract limits, strict JSON validation, and an in-memory entity factory. It contains no provider client and is not connected to a generation controller or user interface.
+There is no general `Service/` directory. The dedicated `app/src/AI/CourseGeneration/` namespace contains generation parameters and contract limits, `OpenAiResponsesClient` for server-side HTTP, `CourseGenerationService` for prompt construction and validation, the strict JSON validator, and an in-memory entity factory. The authenticated course-generation controller calls the generation service, but does not preview or persist the generated graph.
 
 ## 5. Coding Conventions
 
@@ -168,6 +168,15 @@ The application has form-based authentication configured. Review `config/package
 
 Do not commit real secrets or credentials. Keep local overrides in ignored files such as `app/.env.local` or `app/.env.dev.local`. The committed `app/.env` value for `APP_SECRET` is a placeholder.
 
+OpenAI configuration uses `OPENAI_API_KEY` and `OPENAI_MODEL`. The tracked `app/.env` provides an empty key and a default model only. Set a real key locally in ignored `app/.env.local`:
+
+```dotenv
+OPENAI_API_KEY=replace_with_your_local_key
+OPENAI_MODEL=gpt-4.1-mini
+```
+
+Never put a real key in `app/.env`, source code, Twig, JavaScript, or logs. Requests are made by Symfony HttpClient from the PHP container; no browser code receives the key. Tests use a mock HTTP client and do not require a key.
+
 Symfony forms provide CSRF protection by default, and the current delete actions check a CSRF token. CSRF protection does not replace authentication or authorization.
 
 ## 8. Git Workflow
@@ -192,6 +201,6 @@ docs: update installation guide
 
 ## 9. Current State and Possible Future Work
 
-The repository currently implements CRUD for subjects, courses, lessons, and exercises, a dashboard, form-based authentication, and a browser-side exercise choice interaction. AI course-generation foundations validate parameters and response JSON and construct an in-memory entity graph, but no provider/API, administration generation workflow, preview, or generated-course persistence is implemented. Learning progress and exercise attempt history are also future work.
+The repository currently implements CRUD for subjects, courses, lessons, and exercises, a dashboard, form-based authentication, and a browser-side exercise choice interaction. The authenticated course-generation form now calls an OpenAI integration and validates the returned contract. The real provider call has not been verified with a valid key. Preview/editing and generated-course persistence are not implemented. Learning progress and exercise attempt history are also future work.
 
-The next AI work is sequenced as administration form and validation, provider integration behind an interface-independent service, form-to-service wiring, preview/editing, then confirmed persistence. Later work includes provider error and cost handling, AI tutoring, and personalized revision. Add focused services or persistence structures only when a defined workflow requires them.
+The next AI work is preview/editing of the validated result, followed by persistence only after explicit confirmation. Later work includes operational validation with the configured provider, cost and usage monitoring, AI tutoring, and personalized revision. Add focused services or persistence structures only when a defined workflow requires them.

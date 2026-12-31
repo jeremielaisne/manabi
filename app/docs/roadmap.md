@@ -24,23 +24,29 @@ This roadmap separates implemented capabilities from the next user-facing work a
 - [x] In-memory creation of a `Course → Lesson → Exercise` object graph (`GeneratedCourseFactory`), including server-side slugs, ordering after existing courses, and synchronized associations.
 - [x] Unit tests for valid and invalid parameters, response validation, and entity graph construction.
 
-These are local foundations only. They do not call an AI provider, expose a generation screen, preview or edit generated content, or save generated courses.
+The contract and factory foundations listed above do not call a provider. The administration and provider integration status is tracked separately below; preview, editing, and saving generated courses are still absent.
+
+### OpenAI generation request
+
+- [x] Authenticated administration form and server-side validation for generation parameters.
+- [x] OpenAI Responses API adapter using Symfony HttpClient, configurable model and server-side API key.
+- [x] Generation service that builds pedagogical instructions, sends requested parameters, and validates the returned JSON with the existing contract validator.
+- [x] Safe handling for missing configuration, transport and HTTP errors, malformed/incomplete responses, and oversized output, without automatic retries.
+- [x] Mocked HTTP tests for request construction, provider errors, response parsing, contract rejection, and no course persistence.
+
+The implementation has not yet been verified against OpenAI with a real, valid API key. Automated tests do not make real provider calls.
 
 ## In progress
 
-No user-facing AI generation feature is currently in progress. The technical foundation is complete; the following section is the next priority to start.
+- [ ] Configure a real local OpenAI key and verify an end-to-end generation request with the selected account/model. No key is committed, and the automated suite uses mocked HTTP responses.
 
-## Next steps: course generation workflow
+## Next steps: course preview and confirmation
 
-Implement the workflow in this order so the preview is built around real generated content rather than temporary fake data:
+1. [ ] Preview the validated generated course, lessons, and exercises using the in-memory result returned by the generation service.
+2. [ ] Let the administrator edit the generated content before approval.
+3. [ ] Persist the edited graph only after explicit administrator confirmation.
 
-1. [ ] Build the authenticated administration form and validate the selected existing subject, theme, level, lesson count, and exercises per lesson.
-2. [ ] Integrate an AI provider through a service independent of the interface. Keep credentials server-side, send the validated parameters, and handle provider failures and malformed output.
-3. [ ] Connect the form to that generation service. Validate the response with `GeneratedCourseJsonValidator` and build the in-memory graph with `GeneratedCourseFactory`.
-4. [ ] Build the preview and editing flow for the generated course, lessons, and exercises.
-5. [ ] Persist the edited graph only after explicit administrator confirmation.
-
-Add focused tests at each step. Apply proportionate limits for response size, timeouts, usage, and cost, with bounded retries only where safe. Do not present locally assembled or fixture data as successful AI generation.
+No generated course, lesson, or exercise is currently saved by the generation flow. Add focused tests for the preview handoff and confirmed persistence when those steps are implemented. Do not add automatic retries without a bounded policy because each repeat may incur provider cost.
 
 ## Long-term direction
 

@@ -4,7 +4,7 @@
 
 Its goal is to provide a personalized learning environment where users can follow courses, study lessons, complete interactive exercises, and track their progress.
 
-Manabi's long-term direction is to use artificial intelligence for content generation, pedagogical support, and progressively personalized learning. Local foundations for validating a generated course and building its Doctrine object graph are present; the provider/API and user-facing generation workflow are not implemented yet.
+Manabi is beginning to use artificial intelligence for content generation, with a longer-term goal of supporting pedagogical guidance and progressively personalized learning.
 
 ## 🎯 Project Goals
 
@@ -86,9 +86,9 @@ Relationships between entities are managed using Doctrine ORM.
 
 ## 🤖 Artificial Intelligence
 
-The first course-generation foundations exist in `app/src/AI/CourseGeneration/`: validated generation parameters, a centralized strict JSON contract, response validation, and an in-memory factory for a course with lessons and single-answer multiple-choice exercises. Automated tests cover these foundations. They do not call a provider or save generated content.
+Manabi now has an authenticated course-generation form and a server-side OpenAI integration in `app/src/AI/CourseGeneration/`. The service validates parameters, sends a Responses API request through Symfony HttpClient, and validates returned JSON against the existing course contract. Automated tests use mocked HTTP responses; a real provider call has not yet been verified. The current flow does not preview or save the generated course.
 
-The next steps are to build the authenticated administration form and its validation, integrate a provider through a service independent of the interface, connect the form to generation, then build preview/editing and save only after explicit confirmation. This sequence avoids creating a preview with temporary fake data. See [`app/docs/ai-integration.md`](app/docs/ai-integration.md) and [`app/docs/roadmap.md`](app/docs/roadmap.md) for the current boundaries and staged plan.
+The next steps are to verify a real provider request, build preview and editing around the validated in-memory result, then save only after explicit confirmation. See [`app/docs/ai-integration.md`](app/docs/ai-integration.md) and [`app/docs/roadmap.md`](app/docs/roadmap.md) for configuration and current boundaries.
 
 Longer term, Manabi aims to provide an AI tutor, identify learning difficulties from results, and recommend personalized exercises and revision. These capabilities are not implemented yet.
 

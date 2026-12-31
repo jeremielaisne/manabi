@@ -86,6 +86,15 @@
     line-height: 1.5;
 }
 
+.generation-error {
+    margin-bottom: 22px;
+    padding: 14px 16px;
+    border-radius: 10px;
+    background: #fff0ef;
+    color: #a12622;
+    line-height: 1.5;
+}
+
 .generation-footnote {
     margin: 22px 0 0;
 }
