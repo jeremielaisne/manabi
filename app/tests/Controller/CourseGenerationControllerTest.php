@@ -2,7 +2,7 @@
 
 namespace App\Tests\Controller;
 
-use App\AI\CourseGeneration\OpenAiResponsesClient;
+use App\AI\CourseGeneration\GeminiContentGenerator;
 use App\Entity\Course;
 use App\Entity\LearningDomain;
 use App\Entity\Subject;
@@ -179,16 +179,18 @@ final class CourseGenerationControllerTest extends WebTestCase
             'lessons' => $lessons,
         ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
         $responseBody = json_encode([
-            'status' => 'completed',
-            'output' => [[
-                'type' => 'message',
-                'content' => [['type' => 'output_text', 'text' => $generatedJson]],
+            'candidates' => [[
+                'finishReason' => 'STOP',
+                'content' => [
+                    'role' => 'model',
+                    'parts' => [['text' => $generatedJson]],
+                ],
             ]],
         ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
 
         static::getContainer()->set(
-            OpenAiResponsesClient::class,
-            new OpenAiResponsesClient(
+            GeminiContentGenerator::class,
+            new GeminiContentGenerator(
                 new MockHttpClient(new MockResponse($responseBody)),
                 'test-api-key',
                 'test-model'

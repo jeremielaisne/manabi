@@ -26,19 +26,19 @@ This roadmap separates implemented capabilities from the next user-facing work a
 
 The contract and factory foundations listed above do not call a provider. The administration and provider integration status is tracked separately below; preview, editing, and saving generated courses are still absent.
 
-### OpenAI generation request
+### Gemini generation request
 
 - [x] Authenticated administration form and server-side validation for generation parameters.
-- [x] OpenAI Responses API adapter using Symfony HttpClient, configurable model and server-side API key.
+- [x] Google Gemini `generateContent` adapter using Symfony HttpClient, configurable model and server-side API key.
 - [x] Generation service that builds pedagogical instructions, sends requested parameters, and validates the returned JSON with the existing contract validator.
 - [x] Safe handling for missing configuration, transport and HTTP errors, malformed/incomplete responses, and oversized output, without automatic retries.
 - [x] Mocked HTTP tests for request construction, provider errors, response parsing, contract rejection, and no course persistence.
 
-The implementation has not yet been verified against OpenAI with a real, valid API key. Automated tests do not make real provider calls.
+The implementation has not yet been verified against Google Gemini with a real, valid API key and a model available to the configured AI Studio project. Automated tests do not make real provider calls.
 
 ## In progress
 
-- [ ] Configure a real local OpenAI key and verify an end-to-end generation request with the selected account/model. No key is committed, and the automated suite uses mocked HTTP responses.
+- [ ] Configure a real local Gemini key and exact model ID, then verify an end-to-end generation request with the selected AI Studio project/model. No key is committed, and the automated suite uses mocked HTTP responses.
 
 ## Next steps: course preview and confirmation
 

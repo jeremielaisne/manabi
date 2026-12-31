@@ -4,9 +4,9 @@ namespace App\Tests\AI\CourseGeneration;
 
 use App\AI\CourseGeneration\CourseGenerationException;
 use App\AI\CourseGeneration\CourseGenerationService;
+use App\AI\CourseGeneration\GeminiContentGenerator;
 use App\AI\CourseGeneration\GeneratedCourseJsonValidator;
 use App\AI\CourseGeneration\GenerationParameters;
-use App\AI\CourseGeneration\OpenAiResponsesClient;
 use App\Entity\Subject;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
@@ -15,7 +15,7 @@ use Symfony\Component\Validator\Validation;
 
 final class CourseGenerationServiceTest extends TestCase
 {
-    public function testPassesRequestedSubjectThemeLevelAndCountsToOpenAiAndReturnsValidatedData(): void
+    public function testPassesRequestedSubjectThemeLevelAndCountsToProviderAndReturnsValidatedData(): void
     {
         $requestPayload = null;
         $generatedJson = $this->generatedJson(3, 4);
@@ -30,18 +30,19 @@ final class CourseGenerationServiceTest extends TestCase
         $result = $service->generate($parameters);
 
         self::assertIsArray($requestPayload);
-        self::assertStringContainsString('"subject":"Anglais"', $requestPayload['input']);
-        self::assertStringContainsString('"theme":"Le prétérit"', $requestPayload['input']);
-        self::assertStringContainsString('"level":"intermediate"', $requestPayload['input']);
-        self::assertStringContainsString('"lesson_count":3', $requestPayload['input']);
-        self::assertStringContainsString('"exercises_per_lesson":4', $requestPayload['input']);
-        self::assertStringContainsString('en anglais', $requestPayload['instructions']);
-        self::assertSame('json_schema', $requestPayload['text']['format']['type']);
-        self::assertTrue($requestPayload['text']['format']['strict']);
-        self::assertSame(3, $requestPayload['text']['format']['schema']['properties']['lessons']['minItems']);
-        self::assertSame(3, $requestPayload['text']['format']['schema']['properties']['lessons']['maxItems']);
-        self::assertSame(4, $requestPayload['text']['format']['schema']['properties']['lessons']['items']['properties']['exercises']['minItems']);
-        self::assertSame(4, $requestPayload['text']['format']['schema']['properties']['lessons']['items']['properties']['exercises']['maxItems']);
+        $input = $requestPayload['contents'][0]['parts'][0]['text'];
+        $instructions = $requestPayload['systemInstruction']['parts'][0]['text'];
+        self::assertStringContainsString('"subject":"Anglais"', $input);
+        self::assertStringContainsString('"theme":"Le prétérit"', $input);
+        self::assertStringContainsString('"level":"intermediate"', $input);
+        self::assertStringContainsString('"lesson_count":3', $input);
+        self::assertStringContainsString('"exercises_per_lesson":4', $input);
+        self::assertStringContainsString('en anglais', $instructions);
+        self::assertSame('application/json', $requestPayload['generationConfig']['responseMimeType']);
+        self::assertSame(3, $requestPayload['generationConfig']['responseJsonSchema']['properties']['lessons']['minItems']);
+        self::assertSame(3, $requestPayload['generationConfig']['responseJsonSchema']['properties']['lessons']['maxItems']);
+        self::assertSame(4, $requestPayload['generationConfig']['responseJsonSchema']['properties']['lessons']['items']['properties']['exercises']['minItems']);
+        self::assertSame(4, $requestPayload['generationConfig']['responseJsonSchema']['properties']['lessons']['items']['properties']['exercises']['maxItems']);
         self::assertSame('Course generated for testing', $result['course']['title']);
         self::assertCount(3, $result['lessons']);
         self::assertCount(4, $result['lessons'][0]['exercises']);
@@ -49,10 +50,10 @@ final class CourseGenerationServiceTest extends TestCase
 
     public function testNonEnglishSubjectRequestsFrenchContentAndExplanations(): void
     {
-        $instructions = null;
+        $requestBody = null;
         $generatedJson = $this->generatedJson(3, 3);
-        $httpClient = new MockHttpClient(static function (string $method, string $url, array $options) use (&$instructions, $generatedJson): MockResponse {
-            $instructions = $options['body'];
+        $httpClient = new MockHttpClient(static function (string $method, string $url, array $options) use (&$requestBody, $generatedJson): MockResponse {
+            $requestBody = $options['body'];
 
             return new MockResponse(self::responseBody($generatedJson));
         });
@@ -60,10 +61,10 @@ final class CourseGenerationServiceTest extends TestCase
 
         $service->generate(new GenerationParameters($this->subject('Musique'), 'Les intervalles', 'beginner', 3, 3));
 
-        self::assertIsString($instructions);
-        $payload = json_decode($instructions, true, 512, JSON_THROW_ON_ERROR);
-        self::assertStringContainsString('en français', $payload['instructions']);
-        self::assertStringContainsString('« Musique »', $payload['instructions']);
+        self::assertIsString($requestBody);
+        $payload = json_decode($requestBody, true, 512, JSON_THROW_ON_ERROR);
+        self::assertStringContainsString('en français', $payload['systemInstruction']['parts'][0]['text']);
+        self::assertStringContainsString('« Musique »', $payload['systemInstruction']['parts'][0]['text']);
     }
 
     public function testRejectsNonconformingGeneratedJson(): void
@@ -76,7 +77,7 @@ final class CourseGenerationServiceTest extends TestCase
         $this->service($httpClient)->generate(new GenerationParameters($this->subject('Anglais'), 'Theme', 'beginner', 3, 3));
     }
 
-    public function testInvalidParametersAreRejectedBeforeCallingOpenAi(): void
+    public function testInvalidParametersAreRejectedBeforeCallingProvider(): void
     {
         $httpClient = new MockHttpClient(new MockResponse(self::responseBody('{}')));
 
@@ -93,7 +94,7 @@ final class CourseGenerationServiceTest extends TestCase
     private function service(MockHttpClient $httpClient): CourseGenerationService
     {
         return new CourseGenerationService(
-            new OpenAiResponsesClient($httpClient, 'test-api-key', 'test-model'),
+            new GeminiContentGenerator($httpClient, 'test-api-key', 'test-model'),
             new GeneratedCourseJsonValidator(),
             Validation::createValidatorBuilder()->enableAttributeMapping()->getValidator()
         );
@@ -157,13 +158,12 @@ final class CourseGenerationServiceTest extends TestCase
     private static function responseBody(string $generatedJson): string
     {
         return json_encode([
-            'status' => 'completed',
-            'output' => [[
-                'type' => 'message',
-                'content' => [[
-                    'type' => 'output_text',
-                    'text' => $generatedJson,
-                ]],
+            'candidates' => [[
+                'finishReason' => 'STOP',
+                'content' => [
+                    'role' => 'model',
+                    'parts' => [['text' => $generatedJson]],
+                ],
             ]],
         ], JSON_THROW_ON_ERROR);
     }

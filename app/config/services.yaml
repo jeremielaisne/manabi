@@ -19,7 +19,13 @@ services:
     App\:
         resource: '../src/'
 
-    App\AI\CourseGeneration\OpenAiResponsesClient:
+    # Keep the secret-bearing Gemini request out of the profiler's traced HTTP client.
+    manabi.gemini_http_client:
+        class: Symfony\Contracts\HttpClient\HttpClientInterface
+        factory: ['Symfony\Component\HttpClient\HttpClient', 'create']
+
+    App\AI\CourseGeneration\GeminiContentGenerator:
         arguments:
-            $apiKey: '%env(OPENAI_API_KEY)%'
-            $model: '%env(OPENAI_MODEL)%'
+            $httpClient: '@manabi.gemini_http_client'
+            $apiKey: '%env(GEMINI_API_KEY)%'
+            $model: '%env(GEMINI_MODEL)%'

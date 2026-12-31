@@ -6,7 +6,7 @@ Manabi is a personal learning platform designed to centralize language and music
 
 The application provides a structured learning environment where educational content is organized into learning domains, subjects, courses, lessons, and exercises.
 
-The long-term goal is to make Artificial Intelligence (AI) central to content generation, pedagogical support, and progressively personalized learning. Local course-generation foundations and the first OpenAI API integration are implemented; preview, editing, and persistence of generated content remain future work.
+The long-term goal is to make Artificial Intelligence (AI) central to content generation, pedagogical support, and progressively personalized learning. Local course-generation foundations and a first Google Gemini API integration are implemented; preview, editing, and persistence of generated content remain future work.
 
 The application is built with Symfony and follows a simple, maintainable architecture.
 
@@ -171,7 +171,7 @@ They are used to create and edit educational content.
 
 ### Application logic
 
-There is no general `Service/` layer in the current source tree. AI course-generation logic is grouped under `src/AI/CourseGeneration/`: `GenerationParameters` describes validated request parameters, `GenerationContract` centralizes contract limits, `OpenAiResponsesClient` performs server-side HTTP communication, `CourseGenerationService` builds the prompt and validates provider output, and `GeneratedCourseJsonValidator` returns normalized data. `GeneratedCourseFactory` can build the Doctrine object graph in memory and uses `CourseRepository` to determine the next course position, but the current request flow does not call it or persist entities.
+There is no general `Service/` layer in the current source tree. AI course-generation logic is grouped under `src/AI/CourseGeneration/`: `GenerationParameters` describes validated request parameters, `GenerationContract` centralizes provider-neutral contract limits and schema, `StructuredContentGenerator` separates the application service from provider transport, and `GeminiContentGenerator` performs server-side HTTP communication. `CourseGenerationService` builds the prompt and validates provider output with `GeneratedCourseJsonValidator`, which returns normalized data. `GeneratedCourseFactory` can build the Doctrine object graph in memory and uses `CourseRepository` to determine the next course position, but the current request flow does not call it or persist entities.
 
 ## 6. Frontend Architecture
 
@@ -190,7 +190,7 @@ The frontend is progressively enhanced with JavaScript where interactive behavio
 
 ## 7. Artificial Intelligence Integration
 
-The first AI increment has local foundations and an OpenAI Responses API integration for generating content for an existing subject. `GenerationParameters`, `GenerationContract`, `GeneratedCourseJsonValidator`, `GeneratedCourseFactory`, `OpenAiResponsesClient`, and `CourseGenerationService` are implemented under `src/AI/CourseGeneration/`, with corresponding PHPUnit tests under `tests/AI/CourseGeneration/`.
+The first AI increment has local foundations and a Google Gemini `generateContent` integration for generating content for an existing subject. `GenerationParameters`, `GenerationContract`, `GeneratedCourseJsonValidator`, `GeneratedCourseFactory`, `StructuredContentGenerator`, `GeminiContentGenerator`, and `CourseGenerationService` are implemented under `src/AI/CourseGeneration/`, with corresponding PHPUnit tests under `tests/AI/CourseGeneration/`. The service uses Gemini structured JSON output, then applies the local validator as the authoritative contract check.
 
 The authenticated `/admin/course-generation` form calls the service after parameter validation. The adapter sends a strict JSON Schema request with the configured model and server-side API key. The service validates the result with the existing JSON validator and returns normalized data. The controller does not use `GeneratedCourseFactory` and does not save entities. No real API call has yet been verified with a valid user key.
 

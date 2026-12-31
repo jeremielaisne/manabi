@@ -58,7 +58,7 @@ final class GenerationContract
     public const EXERCISE_TYPE_MULTIPLE_CHOICE = 'multiple_choice';
 
     /** @return array<string, mixed> */
-    public static function openAiSchema(int $lessonCount, int $exercisesPerLesson): array
+    public static function structuredOutputSchema(int $lessonCount, int $exercisesPerLesson): array
     {
         $exercise = self::objectSchema([
             'title' => self::stringSchema(self::MAX_EXERCISE_TITLE_LENGTH),

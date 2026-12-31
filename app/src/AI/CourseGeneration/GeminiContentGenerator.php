@@ -6,9 +6,9 @@ use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
-final class OpenAiResponsesClient
+final class GeminiContentGenerator implements StructuredContentGenerator
 {
-    private const API_URL = 'https://api.openai.com/v1/responses';
+    private const API_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta/models/';
     private const TIMEOUT_SECONDS = 180;
     private const MAX_DURATION_SECONDS = 240;
     private const MAX_RESPONSE_BYTES = 2_565_536;
@@ -25,37 +25,38 @@ final class OpenAiResponsesClient
     public function generate(string $instructions, string $input, array $schema): string
     {
         if ('' === trim($this->apiKey)) {
-            throw new CourseGenerationException('La génération IA n’est pas configurée. Renseignez OPENAI_API_KEY dans votre configuration locale.');
+            throw new CourseGenerationException('La génération IA n’est pas configurée. Renseignez GEMINI_API_KEY dans votre configuration locale.');
         }
 
         if ('' === trim($this->model)) {
-            throw new CourseGenerationException('La génération IA n’est pas configurée. Renseignez OPENAI_MODEL dans votre configuration locale.');
+            throw new CourseGenerationException('La génération IA n’est pas configurée. Renseignez GEMINI_MODEL dans votre configuration locale avec le nom du modèle choisi dans Google AI Studio.');
         }
 
         try {
-            $response = $this->httpClient->request('POST', self::API_URL, [
+            $response = $this->httpClient->request('POST', self::API_BASE_URL.rawurlencode(trim($this->model)).':generateContent', [
                 'headers' => [
-                    'Authorization' => 'Bearer '.$this->apiKey,
+                    'x-goog-api-key' => $this->apiKey,
                     'Content-Type' => 'application/json',
                 ],
                 'json' => [
-                    'model' => $this->model,
-                    'store' => false,
-                    'instructions' => $instructions,
-                    'input' => $input,
-                    'max_output_tokens' => self::MAX_OUTPUT_TOKENS,
-                    'text' => [
-                        'format' => [
-                            'type' => 'json_schema',
-                            'name' => 'manabi_generated_course',
-                            'strict' => true,
-                            'schema' => $schema,
-                        ],
+                    'systemInstruction' => [
+                        'parts' => [['text' => $instructions]],
+                    ],
+                    'contents' => [[
+                        'role' => 'user',
+                        'parts' => [['text' => $input]],
+                    ]],
+                    'generationConfig' => [
+                        'responseMimeType' => 'application/json',
+                        'responseJsonSchema' => $schema,
+                        'candidateCount' => 1,
+                        'maxOutputTokens' => self::MAX_OUTPUT_TOKENS,
                     ],
                 ],
                 'timeout' => self::TIMEOUT_SECONDS,
                 'max_duration' => self::MAX_DURATION_SECONDS,
                 'buffer' => false,
+                'extra' => ['trace_content' => false],
             ]);
 
             $statusCode = $response->getStatusCode();
@@ -94,36 +95,45 @@ final class OpenAiResponsesClient
             throw new CourseGenerationException('Le fournisseur IA a retourné une réponse malformée.', previous: $exception);
         }
 
-        if (!is_array($payload) || 'completed' !== ($payload['status'] ?? null) || !is_array($payload['output'] ?? null)) {
-            throw new CourseGenerationException('Le fournisseur IA n’a pas terminé la génération correctement.');
+        if (!is_array($payload)) {
+            throw new CourseGenerationException('Le fournisseur IA a retourné une réponse malformée.');
         }
 
-        $texts = [];
-        foreach ($payload['output'] as $item) {
-            if (!is_array($item) || 'message' !== ($item['type'] ?? null) || !is_array($item['content'] ?? null)) {
-                continue;
+        $candidates = $payload['candidates'] ?? null;
+        if (!is_array($candidates) || 1 !== count($candidates) || !is_array($candidates[0] ?? null)) {
+            if (is_array($payload['promptFeedback'] ?? null) && isset($payload['promptFeedback']['blockReason'])) {
+                throw new CourseGenerationException('Le fournisseur IA a refusé cette demande de génération.');
             }
 
-            foreach ($item['content'] as $content) {
-                if (!is_array($content)) {
-                    continue;
-                }
-
-                if ('refusal' === ($content['type'] ?? null)) {
-                    throw new CourseGenerationException('Le fournisseur IA a refusé cette demande de génération.');
-                }
-
-                if ('output_text' === ($content['type'] ?? null) && is_string($content['text'] ?? null)) {
-                    $texts[] = $content['text'];
-                }
-            }
-        }
-
-        if (1 !== count($texts)) {
             throw new CourseGenerationException('Le fournisseur IA n’a pas retourné un contenu exploitable.');
         }
 
-        return $texts[0];
+        $candidate = $candidates[0];
+        if ('STOP' !== ($candidate['finishReason'] ?? null)) {
+            if (in_array($candidate['finishReason'] ?? null, ['SAFETY', 'RECITATION', 'PROHIBITED_CONTENT', 'BLOCKLIST', 'SPII'], true)) {
+                throw new CourseGenerationException('Le fournisseur IA a refusé cette demande de génération.');
+            }
+
+            throw new CourseGenerationException('Le fournisseur IA a interrompu la génération avant de terminer le contenu.');
+        }
+
+        $parts = $candidate['content']['parts'] ?? null;
+        if (!is_array($parts)) {
+            throw new CourseGenerationException('Le fournisseur IA n’a pas retourné un contenu exploitable.');
+        }
+
+        $texts = [];
+        foreach ($parts as $part) {
+            if (is_array($part) && is_string($part['text'] ?? null) && '' !== $part['text']) {
+                $texts[] = $part['text'];
+            }
+        }
+
+        if ([] === $texts) {
+            throw new CourseGenerationException('Le fournisseur IA n’a pas retourné un contenu exploitable.');
+        }
+
+        return implode('', $texts);
     }
 
     private function httpError(int $statusCode): CourseGenerationException

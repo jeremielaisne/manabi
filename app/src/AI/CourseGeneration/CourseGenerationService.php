@@ -8,7 +8,7 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
 final class CourseGenerationService
 {
     public function __construct(
-        private readonly OpenAiResponsesClient $openAiClient,
+        private readonly StructuredContentGenerator $contentGenerator,
         private readonly GeneratedCourseJsonValidator $jsonValidator,
         private readonly ValidatorInterface $validator,
     ) {
@@ -45,10 +45,10 @@ final class CourseGenerationService
         }
 
         try {
-            $json = $this->openAiClient->generate(
+            $json = $this->contentGenerator->generate(
                 $instructions,
                 $input,
-                GenerationContract::openAiSchema($lessonCount, $exercisesPerLesson)
+                GenerationContract::structuredOutputSchema($lessonCount, $exercisesPerLesson)
             );
 
             return $this->jsonValidator->validate($json, $parameters);

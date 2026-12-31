@@ -86,7 +86,7 @@ Relationships between entities are managed using Doctrine ORM.
 
 ## 🤖 Artificial Intelligence
 
-Manabi now has an authenticated course-generation form and a server-side OpenAI integration in `app/src/AI/CourseGeneration/`. The service validates parameters, sends a Responses API request through Symfony HttpClient, and validates returned JSON against the existing course contract. Automated tests use mocked HTTP responses; a real provider call has not yet been verified. The current flow does not preview or save the generated course.
+Manabi now has an authenticated course-generation form and a server-side Google Gemini integration in `app/src/AI/CourseGeneration/`. The service requests structured JSON through Symfony HttpClient and validates the response against the existing course contract. Automated tests use mocked HTTP responses; a real provider call has not yet been verified. The current flow does not preview or save the generated course. Configure `GEMINI_API_KEY` and `GEMINI_MODEL` in ignored `app/.env.local`; see [`app/docs/ai-integration.md`](app/docs/ai-integration.md).
 
 The next steps are to verify a real provider request, build preview and editing around the validated in-memory result, then save only after explicit confirmation. See [`app/docs/ai-integration.md`](app/docs/ai-integration.md) and [`app/docs/roadmap.md`](app/docs/roadmap.md) for configuration and current boundaries.
 
