@@ -16,6 +16,10 @@ final class CourseGenerationException extends \RuntimeException
         string $message,
         public readonly string $category = self::CATEGORY_UNEXPECTED,
         public readonly ?int $httpStatus = null,
+        public readonly ?string $providerErrorStatus = null,
+        public readonly ?int $providerErrorCode = null,
+        public readonly ?string $jsonDecodeFailure = null,
+        public readonly ?int $jsonErrorCode = null,
         ?\Throwable $previous = null,
     ) {
         parent::__construct($message, 0, $previous);

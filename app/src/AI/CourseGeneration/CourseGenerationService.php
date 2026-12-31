@@ -53,11 +53,13 @@ final class CourseGenerationService
 
             return $this->jsonValidator->validate($json, $parameters);
         } catch (\InvalidArgumentException $exception) {
-            $category = $exception->getPrevious() instanceof \JsonException
+            $jsonDecodeFailure = $exception instanceof GeneratedCourseJsonException ? $exception->failure : null;
+            $jsonErrorCode = $exception instanceof GeneratedCourseJsonException ? $exception->jsonErrorCode : null;
+            $category = null !== $jsonDecodeFailure || $exception->getPrevious() instanceof \JsonException
                 ? CourseGenerationException::CATEGORY_JSON_DECODING
                 : CourseGenerationException::CATEGORY_GEMINI_RESPONSE;
 
-            throw new CourseGenerationException('Le fournisseur IA a retourné un contenu qui ne respecte pas le contrat. Aucun cours n’a été enregistré.', $category, previous: $exception);
+            throw new CourseGenerationException('Le fournisseur IA a retourné un contenu qui ne respecte pas le contrat. Aucun cours n’a été enregistré.', $category, jsonDecodeFailure: $jsonDecodeFailure, jsonErrorCode: $jsonErrorCode, previous: $exception);
         }
     }
 

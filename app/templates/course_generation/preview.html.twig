@@ -1,0 +1,105 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Prévisualisation du cours — Manabi{% endblock %}
+
+{% block body %}
+    <section class="course-generation-page course-preview">
+        <a class="back-link" href="{{ path('app_course_generation') }}">← Retour au formulaire de génération</a>
+
+        <div class="page-heading">
+            <div>
+                <span class="eyebrow">PRÉVISUALISATION</span>
+                <h1>Prévisualisation du cours</h1>
+                <p>Vérifie le contenu généré avant toute éventuelle sauvegarde.</p>
+            </div>
+        </div>
+
+        <div class="generation-notice" role="status">
+            Ceci est une prévisualisation. Le cours et son contenu ne sont pas enregistrés.
+        </div>
+
+        <article class="generation-card course-preview-card">
+            <h2 class="course-preview-title">{{ course.title }}</h2>
+            <p class="course-preview-subject"><strong>Matière :</strong> {{ course.subject.name }}</p>
+
+            <section class="course-preview-section">
+                <h3>Description</h3>
+                {% if course.description is not empty %}
+                    <p class="course-preview-description">{{ course.description|nl2br }}</p>
+                {% else %}
+                    <p class="course-preview-empty">Aucune description.</p>
+                {% endif %}
+            </section>
+
+            {% for lesson in course.lessons %}
+                <section class="course-preview-lesson">
+                    <h3>Leçon {{ lesson.position }} — {{ lesson.title }}</h3>
+
+                    <section class="course-preview-section course-preview-introduction">
+                        <h4>Introduction</h4>
+                        {% if lesson.introduction is not empty %}
+                            <p>{{ lesson.introduction|nl2br }}</p>
+                        {% else %}
+                            <p class="course-preview-empty">Aucune introduction.</p>
+                        {% endif %}
+                    </section>
+
+                    <section class="course-preview-section course-preview-content">
+                        <h4>Contenu</h4>
+                        <p>{{ lesson.content|nl2br }}</p>
+                    </section>
+
+                    <section class="course-preview-section course-preview-examples">
+                        <h4>Exemples</h4>
+                        {% if lesson.examples is not empty %}
+                            <p>{{ lesson.examples|nl2br }}</p>
+                        {% else %}
+                            <p class="course-preview-empty">Aucun exemple.</p>
+                        {% endif %}
+                    </section>
+
+                    <section class="course-preview-section course-preview-summary">
+                        <h4>Résumé</h4>
+                        <p>{{ lesson.summary|nl2br }}</p>
+                    </section>
+
+                    <section class="course-preview-section">
+                        <h4>Exercices</h4>
+                        {% for exercise in lesson.exercises %}
+                            <article class="course-preview-exercise">
+                                <h5>Exercice {{ exercise.position }} — {{ exercise.title }}</h5>
+
+                                {% if exercise.instruction is not empty %}
+                                    <p><strong>Consigne :</strong> {{ exercise.instruction|nl2br }}</p>
+                                {% endif %}
+
+                                <p class="course-preview-exercise-question">
+                                    <strong>Question :</strong> {{ exercise.question|nl2br }}
+                                </p>
+
+                                <ul class="course-preview-choices">
+                                    {% for choice in exercise.choices %}
+                                        <li{% if choice in exercise.correctAnswer %} class="course-preview-correct-answer"{% endif %}>
+                                            {{ choice }}
+                                            {% if choice in exercise.correctAnswer %}
+                                                <strong>(Bonne réponse)</strong>
+                                            {% endif %}
+                                        </li>
+                                    {% endfor %}
+                                </ul>
+
+                                {% if exercise.explanation is not empty %}
+                                    <p class="course-preview-exercise-explanation">
+                                        <strong>Explication :</strong> {{ exercise.explanation|nl2br }}
+                                    </p>
+                                {% else %}
+                                    <p class="course-preview-empty">Aucune explication.</p>
+                                {% endif %}
+                            </article>
+                        {% endfor %}
+                    </section>
+                </section>
+            {% endfor %}
+        </article>
+    </section>
+{% endblock %}

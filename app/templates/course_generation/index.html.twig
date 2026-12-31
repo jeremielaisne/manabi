@@ -19,13 +19,9 @@
 
             {% if generation_error is not null %}
                 <div class="generation-error" role="alert">{{ generation_error }}</div>
-            {% elseif generated_course is not null %}
-                <div class="generation-notice" role="status">
-                    Le cours a été généré et son contenu validé. Il est prêt pour la prochaine étape de prévisualisation. Aucun cours n’a été enregistré.
-                </div>
             {% endif %}
 
-            {{ form_start(form, {'attr': {'class': 'generation-form'}}) }}
+            {{ form_start(form, {'attr': {'class': 'generation-form', 'data-turbo': 'false'}}) }}
                 {{ form_errors(form) }}
 
                 <div class="generation-form-grid">

@@ -12,7 +12,8 @@ final class GeminiContentGenerator implements StructuredContentGenerator
     private const TIMEOUT_SECONDS = 180;
     private const MAX_DURATION_SECONDS = 240;
     private const MAX_RESPONSE_BYTES = 2_565_536;
-    private const MAX_OUTPUT_TOKENS = 24_000;
+    private const MAX_ERROR_RESPONSE_BYTES = 65_536;
+    private const MAX_OUTPUT_TOKENS = 8_000;
 
     public function __construct(
         private readonly HttpClientInterface $httpClient,
@@ -48,7 +49,6 @@ final class GeminiContentGenerator implements StructuredContentGenerator
                     ]],
                     'generationConfig' => [
                         'responseMimeType' => 'application/json',
-                        'responseJsonSchema' => $schema,
                         'candidateCount' => 1,
                         'maxOutputTokens' => self::MAX_OUTPUT_TOKENS,
                     ],
@@ -61,7 +61,7 @@ final class GeminiContentGenerator implements StructuredContentGenerator
 
             $statusCode = $response->getStatusCode();
             if ($statusCode < 200 || $statusCode >= 300) {
-                throw $this->httpError($statusCode);
+                throw $this->httpError($statusCode, $response);
             }
 
             return $this->extractText($this->readBoundedBody($response));
@@ -136,20 +136,62 @@ final class GeminiContentGenerator implements StructuredContentGenerator
         return implode('', $texts);
     }
 
-    private function httpError(int $statusCode): CourseGenerationException
+    private function httpError(int $statusCode, ResponseInterface $response): CourseGenerationException
     {
+        [$providerErrorStatus, $providerErrorCode] = $this->providerErrorDetails($response);
+
         if (401 === $statusCode || 403 === $statusCode) {
-            return new CourseGenerationException('Le fournisseur IA a refusé l’authentification. Vérifiez la configuration côté serveur.', CourseGenerationException::CATEGORY_GEMINI_HTTP, $statusCode);
+            $message = 'Le fournisseur IA a refusé l’authentification. Vérifiez la configuration côté serveur.';
+        } elseif (429 === $statusCode) {
+            $message = 'La limite ou le quota du fournisseur IA est atteint. Réessayez plus tard.';
+        } elseif ($statusCode >= 500) {
+            $message = 'Le fournisseur IA rencontre un problème temporaire. Réessayez plus tard.';
+        } else {
+            $message = 'Le fournisseur IA n’a pas accepté la demande de génération.';
         }
 
-        if (429 === $statusCode) {
-            return new CourseGenerationException('La limite ou le quota du fournisseur IA est atteint. Réessayez plus tard.', CourseGenerationException::CATEGORY_GEMINI_HTTP, $statusCode);
+        return new CourseGenerationException(
+            $message,
+            CourseGenerationException::CATEGORY_GEMINI_HTTP,
+            $statusCode,
+            $providerErrorStatus,
+            $providerErrorCode
+        );
+    }
+
+    /** @return array{?string, ?int} */
+    private function providerErrorDetails(ResponseInterface $response): array
+    {
+        $body = '';
+        try {
+            foreach ($this->httpClient->stream($response, self::TIMEOUT_SECONDS) as $chunk) {
+                $chunkContent = $chunk->getContent();
+                if (strlen($body) + strlen($chunkContent) > self::MAX_ERROR_RESPONSE_BYTES) {
+                    $response->cancel();
+
+                    return [null, null];
+                }
+
+                $body .= $chunkContent;
+            }
+
+            $payload = json_decode($body, true, 512, JSON_THROW_ON_ERROR);
+        } catch (\Throwable) {
+            return [null, null];
         }
 
-        if ($statusCode >= 500) {
-            return new CourseGenerationException('Le fournisseur IA rencontre un problème temporaire. Réessayez plus tard.', CourseGenerationException::CATEGORY_GEMINI_HTTP, $statusCode);
+        $error = is_array($payload) ? ($payload['error'] ?? null) : null;
+        if (!is_array($error)) {
+            return [null, null];
         }
 
-        return new CourseGenerationException('Le fournisseur IA n’a pas accepté la demande de génération.', CourseGenerationException::CATEGORY_GEMINI_HTTP, $statusCode);
+        $status = $error['status'] ?? null;
+        $providerErrorStatus = is_string($status) && 1 === preg_match('/\A[A-Z][A-Z0-9_]{0,63}\z/', $status)
+            ? $status
+            : null;
+        $code = $error['code'] ?? null;
+        $providerErrorCode = is_int($code) && 100 <= $code && 599 >= $code ? $code : null;
+
+        return [$providerErrorStatus, $providerErrorCode];
     }
 }

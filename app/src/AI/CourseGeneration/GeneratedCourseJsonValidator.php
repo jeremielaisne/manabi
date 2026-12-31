@@ -17,7 +17,11 @@ final class GeneratedCourseJsonValidator
         try {
             $decoded = json_decode($json, false, 512, JSON_THROW_ON_ERROR);
         } catch (\JsonException $exception) {
-            throw new \InvalidArgumentException('La réponse de génération n’est pas un JSON valide.', previous: $exception);
+            $failure = '' === trim($json)
+                ? GeneratedCourseJsonException::FAILURE_EMPTY
+                : GeneratedCourseJsonException::FAILURE_INVALID;
+
+            throw new GeneratedCourseJsonException($failure, $exception->getCode(), $exception);
         }
 
         $root = $this->objectFields($decoded, ['course', 'lessons'], '$');

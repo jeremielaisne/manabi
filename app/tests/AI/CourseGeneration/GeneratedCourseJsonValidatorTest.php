@@ -2,6 +2,7 @@
 
 namespace App\Tests\AI\CourseGeneration;
 
+use App\AI\CourseGeneration\GeneratedCourseJsonException;
 use App\AI\CourseGeneration\GeneratedCourseJsonValidator;
 use App\AI\CourseGeneration\GenerationParameters;
 use App\Entity\Subject;
@@ -26,10 +27,34 @@ class GeneratedCourseJsonValidatorTest extends TestCase
 
     public function testRejectsMalformedJson(): void
     {
-        $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('n’est pas un JSON valide');
+        try {
+            $this->validator()->validate('{', $this->parameters());
+            self::fail('Expected malformed JSON to be rejected.');
+        } catch (GeneratedCourseJsonException $exception) {
+            self::assertSame(GeneratedCourseJsonException::FAILURE_INVALID, $exception->failure);
+            self::assertSame(JSON_ERROR_SYNTAX, $exception->jsonErrorCode);
+            self::assertInstanceOf(\JsonException::class, $exception->getPrevious());
+            self::assertSame(JSON_ERROR_SYNTAX, $exception->getPrevious()->getCode());
+        }
+    }
 
-        $this->validator()->validate('{', $this->parameters());
+    #[DataProvider('emptyJsonValues')]
+    public function testDistinguishesEmptyOrWhitespaceOnlyJson(string $json): void
+    {
+        try {
+            $this->validator()->validate($json, $this->parameters());
+            self::fail('Expected empty JSON text to be rejected.');
+        } catch (GeneratedCourseJsonException $exception) {
+            self::assertSame(GeneratedCourseJsonException::FAILURE_EMPTY, $exception->failure);
+            self::assertSame(JSON_ERROR_SYNTAX, $exception->jsonErrorCode);
+            self::assertInstanceOf(\JsonException::class, $exception->getPrevious());
+        }
+    }
+
+    public static function emptyJsonValues(): iterable
+    {
+        yield 'empty' => [''];
+        yield 'spaces and line breaks' => [" \t\r\n "];
     }
 
     public function testRejectsJsonLargerThanTheByteLimitBeforeDecoding(): void

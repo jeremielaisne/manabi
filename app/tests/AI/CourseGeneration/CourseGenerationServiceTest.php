@@ -5,6 +5,7 @@ namespace App\Tests\AI\CourseGeneration;
 use App\AI\CourseGeneration\CourseGenerationException;
 use App\AI\CourseGeneration\CourseGenerationService;
 use App\AI\CourseGeneration\GeminiContentGenerator;
+use App\AI\CourseGeneration\GeneratedCourseJsonException;
 use App\AI\CourseGeneration\GeneratedCourseJsonValidator;
 use App\AI\CourseGeneration\GenerationParameters;
 use App\Entity\Subject;
@@ -38,11 +39,13 @@ final class CourseGenerationServiceTest extends TestCase
         self::assertStringContainsString('"lesson_count":3', $input);
         self::assertStringContainsString('"exercises_per_lesson":4', $input);
         self::assertStringContainsString('en anglais', $instructions);
+        self::assertStringContainsString('Produis uniquement un objet JSON valide', $instructions);
+        self::assertStringContainsString('sans balise Markdown, préambule ni texte après le JSON', $instructions);
+        self::assertStringContainsString('Les seules clés racine sont course et lessons', $instructions);
+        self::assertStringContainsString('exactement le nombre demandé de leçons', $instructions);
+        self::assertStringContainsString('exactement le nombre demandé d’exercices', $instructions);
         self::assertSame('application/json', $requestPayload['generationConfig']['responseMimeType']);
-        self::assertSame(3, $requestPayload['generationConfig']['responseJsonSchema']['properties']['lessons']['minItems']);
-        self::assertSame(3, $requestPayload['generationConfig']['responseJsonSchema']['properties']['lessons']['maxItems']);
-        self::assertSame(4, $requestPayload['generationConfig']['responseJsonSchema']['properties']['lessons']['items']['properties']['exercises']['minItems']);
-        self::assertSame(4, $requestPayload['generationConfig']['responseJsonSchema']['properties']['lessons']['items']['properties']['exercises']['maxItems']);
+        self::assertArrayNotHasKey('responseJsonSchema', $requestPayload['generationConfig']);
         self::assertSame('Course generated for testing', $result['course']['title']);
         self::assertCount(3, $result['lessons']);
         self::assertCount(4, $result['lessons'][0]['exercises']);
@@ -91,8 +94,26 @@ final class CourseGenerationServiceTest extends TestCase
             self::fail('Expected malformed generated JSON to be rejected.');
         } catch (CourseGenerationException $exception) {
             self::assertSame(CourseGenerationException::CATEGORY_JSON_DECODING, $exception->category);
+            self::assertSame(GeneratedCourseJsonException::FAILURE_INVALID, $exception->jsonDecodeFailure);
+            self::assertSame(JSON_ERROR_SYNTAX, $exception->jsonErrorCode);
             self::assertInstanceOf(\InvalidArgumentException::class, $exception->getPrevious());
             self::assertInstanceOf(\JsonException::class, $exception->getPrevious()->getPrevious());
+            self::assertSame(JSON_ERROR_SYNTAX, $exception->getPrevious()->getPrevious()->getCode());
+        }
+    }
+
+    public function testEmptyGeneratedJsonIsClassifiedWithoutIncludingItsContent(): void
+    {
+        $httpClient = new MockHttpClient(new MockResponse(self::responseBody(" \t\r\n ")));
+
+        try {
+            $this->service($httpClient)->generate(new GenerationParameters($this->subject('Anglais'), 'Theme', 'beginner', 3, 3));
+            self::fail('Expected empty generated JSON to be rejected.');
+        } catch (CourseGenerationException $exception) {
+            self::assertSame(CourseGenerationException::CATEGORY_JSON_DECODING, $exception->category);
+            self::assertSame(GeneratedCourseJsonException::FAILURE_EMPTY, $exception->jsonDecodeFailure);
+            self::assertSame(JSON_ERROR_SYNTAX, $exception->jsonErrorCode);
+            self::assertStringNotContainsString("\t", $exception->getMessage());
         }
     }
 

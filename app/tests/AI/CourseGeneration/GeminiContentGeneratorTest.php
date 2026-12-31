@@ -39,12 +39,9 @@ final class GeminiContentGeneratorTest extends TestCase
         self::assertSame('Strict course rules', $payload['systemInstruction']['parts'][0]['text']);
         self::assertSame('{"subject":"Anglais","theme":"Past tense"}', $payload['contents'][0]['parts'][0]['text']);
         self::assertSame('application/json', $payload['generationConfig']['responseMimeType']);
-        self::assertSame($this->schema(), $payload['generationConfig']['responseJsonSchema']);
+        self::assertArrayNotHasKey('responseJsonSchema', $payload['generationConfig']);
         self::assertSame(1, $payload['generationConfig']['candidateCount']);
-        self::assertSame(24_000, $payload['generationConfig']['maxOutputTokens']);
-        self::assertSame(3, $payload['generationConfig']['responseJsonSchema']['properties']['lessons']['minItems']);
-        self::assertSame(3, $payload['generationConfig']['responseJsonSchema']['properties']['lessons']['maxItems']);
-        self::assertFalse($payload['generationConfig']['responseJsonSchema']['additionalProperties']);
+        self::assertSame(8_000, $payload['generationConfig']['maxOutputTokens']);
     }
 
     public function testMissingApiKeyFailsBeforeMakingAnHttpRequest(): void
@@ -88,9 +85,55 @@ final class GeminiContentGeneratorTest extends TestCase
             self::assertStringNotContainsString('secret provider diagnostics', $exception->getMessage());
             self::assertSame(CourseGenerationException::CATEGORY_GEMINI_HTTP, $exception->category);
             self::assertSame($statusCode, $exception->httpStatus);
+            self::assertNull($exception->providerErrorStatus);
+            self::assertNull($exception->providerErrorCode);
         }
 
         self::assertSame(1, $httpClient->getRequestsCount());
+    }
+
+    public function testHttpErrorCarriesOnlyStructuredGoogleErrorFields(): void
+    {
+        $body = json_encode([
+            'error' => [
+                'code' => 400,
+                'status' => 'INVALID_ARGUMENT',
+                'message' => 'PRIVATE_PROVIDER_MESSAGE_MARKER',
+            ],
+        ], JSON_THROW_ON_ERROR);
+        $httpClient = new MockHttpClient(new MockResponse($body, ['http_code' => 400]));
+
+        try {
+            $this->apiClient($httpClient)->generate('rules', 'input', $this->schema());
+            self::fail('Expected HTTP error to be reported.');
+        } catch (CourseGenerationException $exception) {
+            self::assertSame(400, $exception->httpStatus);
+            self::assertSame('INVALID_ARGUMENT', $exception->providerErrorStatus);
+            self::assertSame(400, $exception->providerErrorCode);
+            self::assertStringNotContainsString('PRIVATE_PROVIDER_MESSAGE_MARKER', $exception->getMessage());
+        }
+    }
+
+    public function testUnrecognizedStructuredGoogleErrorFieldsAreIgnored(): void
+    {
+        $body = json_encode([
+            'error' => [
+                'code' => '400',
+                'status' => 'PRIVATE provider detail',
+                'message' => 'PRIVATE_PROVIDER_MESSAGE_MARKER',
+            ],
+        ], JSON_THROW_ON_ERROR);
+        $httpClient = new MockHttpClient(new MockResponse($body, ['http_code' => 400]));
+
+        try {
+            $this->apiClient($httpClient)->generate('rules', 'input', $this->schema());
+            self::fail('Expected HTTP error to be reported.');
+        } catch (CourseGenerationException $exception) {
+            self::assertSame(400, $exception->httpStatus);
+            self::assertNull($exception->providerErrorStatus);
+            self::assertNull($exception->providerErrorCode);
+            self::assertStringNotContainsString('PRIVATE_PROVIDER_MESSAGE_MARKER', $exception->getMessage());
+        }
     }
 
     public static function httpErrors(): iterable

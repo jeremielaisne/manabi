@@ -4,6 +4,7 @@ namespace App\Tests\Controller;
 
 use App\AI\CourseGeneration\CourseGenerationException;
 use App\AI\CourseGeneration\GeminiContentGenerator;
+use App\AI\CourseGeneration\GeneratedCourseJsonException;
 use App\Entity\Course;
 use App\Entity\LearningDomain;
 use App\Entity\Subject;
@@ -123,7 +124,7 @@ final class CourseGenerationControllerTest extends WebTestCase
         self::assertSelectorNotExists('[role="status"]');
     }
 
-    public function testValidParametersGenerateAValidatedResultWithoutSavingACourse(): void
+    public function testValidParametersRenderCoursePreviewWithoutSavingACourse(): void
     {
         $subject = $this->subjectId();
         $this->installGeneratedResponse();
@@ -137,18 +138,42 @@ final class CourseGenerationControllerTest extends WebTestCase
             'course_generation_parameters[exercisesPerLesson]' => '3',
         ]);
 
-        $this->client->submit($form);
+        $crawler = $this->client->submit($form);
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('[role="status"]');
-        self::assertSelectorTextContains('[role="status"]', 'Le cours a été généré et son contenu validé');
-        self::assertSelectorTextContains('[role="status"]', 'Aucun cours n’a été enregistré');
+        self::assertSelectorTextContains('h1', 'Prévisualisation du cours');
+        self::assertSelectorTextContains('.course-preview-title', 'Cours généré');
+        self::assertSelectorTextContains('.course-preview-description', 'Description du cours.');
+        self::assertSelectorTextContains('[role="status"]', 'Le cours et son contenu ne sont pas enregistrés');
+        self::assertCount(5, $crawler->filter('.course-preview-lesson'));
+        self::assertCount(15, $crawler->filter('.course-preview-exercise'));
+        self::assertSelectorTextContains('.course-preview-introduction', 'Aucune introduction.');
+        self::assertSelectorTextContains('.course-preview-content', 'Contenu de la leçon.');
+        self::assertSelectorTextContains('.course-preview-examples', 'Aucun exemple.');
+        self::assertSelectorTextContains('.course-preview-summary', 'Résumé de la leçon.');
+        self::assertSelectorTextContains('.course-preview-exercise-question', 'Question for lesson 1?');
+        self::assertSelectorTextContains('.course-preview-choices', 'answer-1');
+        self::assertSelectorTextContains('.course-preview-correct-answer', 'Bonne réponse');
+        self::assertSelectorTextContains('.course-preview-exercise-explanation', 'Explication pédagogique.');
+        self::assertSame(0, static::getContainer()->get(EntityManagerInterface::class)->getRepository(Course::class)->count([]));
+
+        $this->client->click($crawler->selectLink('Retour au formulaire de génération')->link());
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('form[name="course_generation_parameters"]');
+        self::assertSelectorNotExists('.course-preview');
         self::assertSame(0, static::getContainer()->get(EntityManagerInterface::class)->getRepository(Course::class)->count([]));
     }
 
     public function testGenerationFailureIsLoggedWithSafeContextAndGenericUserMessage(): void
     {
-        $this->installProviderError(400, 'PRIVATE_PROVIDER_RESPONSE_MARKER');
+        $this->installProviderError(400, json_encode([
+            'error' => [
+                'code' => 400,
+                'status' => 'INVALID_ARGUMENT',
+                'message' => 'PRIVATE_PROVIDER_RESPONSE_MARKER',
+            ],
+        ], JSON_THROW_ON_ERROR));
         $this->loginAsAdministrator();
         $logger = static::getContainer()->get('monolog.logger');
         $handler = new TestHandler();
@@ -172,6 +197,8 @@ final class CourseGenerationControllerTest extends WebTestCase
         self::assertSame('ERROR', $record['level_name']);
         self::assertSame(CourseGenerationException::CATEGORY_GEMINI_HTTP, $record['context']['category']);
         self::assertSame(400, $record['context']['http_status']);
+        self::assertSame('INVALID_ARGUMENT', $record['context']['provider_error_status']);
+        self::assertSame(400, $record['context']['provider_error_code']);
         self::assertSame(CourseGenerationException::class, $record['context']['exception_class']);
 
         $loggedRecord = json_encode($record, JSON_THROW_ON_ERROR);
@@ -212,6 +239,35 @@ final class CourseGenerationControllerTest extends WebTestCase
         $logger->popHandler();
     }
 
+    public function testMalformedGeneratedJsonLogsOnlySafeDecodeMetadata(): void
+    {
+        $this->installGeneratedText('{PRIVATE_GENERATED_CONTENT_MARKER');
+        $this->loginAsAdministrator();
+        $logger = static::getContainer()->get('monolog.logger');
+        $handler = new TestHandler();
+        $logger->pushHandler($handler);
+
+        $crawler = $this->client->request('GET', '/admin/course-generation');
+        $form = $crawler->selectButton('Générer le cours')->form([
+            'course_generation_parameters[subject]' => (string) $this->subjectId(),
+            'course_generation_parameters[theme]' => 'Theme de test',
+            'course_generation_parameters[level]' => 'beginner',
+            'course_generation_parameters[lessonCount]' => '3',
+            'course_generation_parameters[exercisesPerLesson]' => '3',
+        ]);
+
+        $this->client->submit($form);
+
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $handler->getRecords());
+        $record = $handler->getRecords()[0];
+        self::assertSame(CourseGenerationException::CATEGORY_JSON_DECODING, $record['context']['category']);
+        self::assertSame(GeneratedCourseJsonException::FAILURE_INVALID, $record['context']['json_decode_failure']);
+        self::assertSame(JSON_ERROR_SYNTAX, $record['context']['json_error_code']);
+        self::assertStringNotContainsString('PRIVATE_GENERATED_CONTENT_MARKER', json_encode($record, JSON_THROW_ON_ERROR));
+        $logger->popHandler();
+    }
+
     private function installGeneratedResponse(): void
     {
         $lessons = [];
@@ -246,12 +302,17 @@ final class CourseGenerationControllerTest extends WebTestCase
             'course' => ['title' => 'Cours généré', 'description' => 'Description du cours.'],
             'lessons' => $lessons,
         ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+        $this->installGeneratedText($generatedJson);
+    }
+
+    private function installGeneratedText(string $generatedText): void
+    {
         $responseBody = json_encode([
             'candidates' => [[
                 'finishReason' => 'STOP',
                 'content' => [
                     'role' => 'model',
-                    'parts' => [['text' => $generatedJson]],
+                    'parts' => [['text' => $generatedText]],
                 ],
             ]],
         ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
