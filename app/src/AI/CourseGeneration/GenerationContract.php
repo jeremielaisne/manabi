@@ -2,6 +2,31 @@
 
 namespace App\AI\CourseGeneration;
 
+/**
+ * @phpstan-type GeneratedExerciseData array{
+ *     title: string,
+ *     type: string,
+ *     instruction: ?string,
+ *     question: string,
+ *     choices: list<string>,
+ *     correctAnswer: list<string>,
+ *     explanation: ?string,
+ *     position: int
+ * }
+ * @phpstan-type GeneratedLessonData array{
+ *     title: string,
+ *     introduction: ?string,
+ *     content: string,
+ *     examples: ?string,
+ *     summary: string,
+ *     position: int,
+ *     exercises: list<GeneratedExerciseData>
+ * }
+ * @phpstan-type GeneratedCourseData array{
+ *     course: array{title: string, description: ?string},
+ *     lessons: list<GeneratedLessonData>
+ * }
+ */
 final class GenerationContract
 {
     public const LEVELS = ['beginner', 'intermediate', 'advanced'];
@@ -27,6 +52,8 @@ final class GenerationContract
     public const MAX_EXERCISE_QUESTION_LENGTH = 1_000;
     public const MAX_CHOICE_LENGTH = 500;
     public const MAX_EXERCISE_EXPLANATION_LENGTH = 2_000;
+    public const MAX_JSON_BYTES = 2_500_000;
+    public const MAX_GENERATED_SLUG_LENGTH = 180;
 
     public const EXERCISE_TYPE_MULTIPLE_CHOICE = 'multiple_choice';
 

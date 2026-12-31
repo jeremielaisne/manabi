@@ -4,33 +4,16 @@ namespace App\AI\CourseGeneration;
 
 use Symfony\Component\String\UnicodeString;
 
+/** @phpstan-import-type GeneratedCourseData from GenerationContract */
 final class GeneratedCourseJsonValidator
 {
-    /**
-     * @return array{
-     *     course: array{title: string, description: ?string},
-     *     lessons: list<array{
-     *         title: string,
-     *         introduction: ?string,
-     *         content: string,
-     *         examples: ?string,
-     *         summary: string,
-     *         position: int,
-     *         exercises: list<array{
-     *             title: string,
-     *             type: string,
-     *             instruction: ?string,
-     *             question: string,
-     *             choices: list<string>,
-     *             correctAnswer: list<string>,
-     *             explanation: ?string,
-     *             position: int
-     *         }>
-     *     }>
-     * }
-     */
+    /** @return GeneratedCourseData */
     public function validate(string $json, GenerationParameters $parameters): array
     {
+        if (strlen($json) > GenerationContract::MAX_JSON_BYTES) {
+            $this->reject('$', sprintf('dépasse la limite de %d octets.', GenerationContract::MAX_JSON_BYTES));
+        }
+
         try {
             $decoded = json_decode($json, false, 512, JSON_THROW_ON_ERROR);
         } catch (\JsonException $exception) {
@@ -109,11 +92,27 @@ final class GeneratedCourseJsonValidator
                     $this->reject($exercisePath.'.correctAnswer[0]', 'doit correspondre exactement à un choix.');
                 }
 
+                $exerciseTitle = $this->requiredSingleLineString(
+                    $exercise['title'],
+                    $exercisePath.'.title',
+                    GenerationContract::MAX_EXERCISE_TITLE_LENGTH
+                );
+                $instruction = $this->nullableSingleLineString(
+                    $exercise['instruction'],
+                    $exercisePath.'.instruction',
+                    GenerationContract::MAX_EXERCISE_INSTRUCTION_LENGTH
+                );
+                $question = $this->requiredSingleLineString(
+                    $exercise['question'],
+                    $exercisePath.'.question',
+                    GenerationContract::MAX_EXERCISE_QUESTION_LENGTH
+                );
+
                 $exercises[] = [
-                    'title' => $this->requiredString($exercise['title'], $exercisePath.'.title', GenerationContract::MAX_EXERCISE_TITLE_LENGTH),
+                    'title' => $exerciseTitle,
                     'type' => $type,
-                    'instruction' => $this->nullableString($exercise['instruction'], $exercisePath.'.instruction', GenerationContract::MAX_EXERCISE_INSTRUCTION_LENGTH),
-                    'question' => $this->requiredString($exercise['question'], $exercisePath.'.question', GenerationContract::MAX_EXERCISE_QUESTION_LENGTH),
+                    'instruction' => $instruction,
+                    'question' => $question,
                     'choices' => $choices,
                     'correctAnswer' => $correctAnswer,
                     'explanation' => $this->nullableString($exercise['explanation'], $exercisePath.'.explanation', GenerationContract::MAX_EXERCISE_EXPLANATION_LENGTH),
@@ -185,6 +184,25 @@ final class GeneratedCourseJsonValidator
         return $value;
     }
 
+    private function requiredSingleLineString(mixed $value, string $path, int $maxLength): string
+    {
+        $string = $this->requiredString($value, $path, $maxLength);
+        $this->assertSingleLine($string, $path);
+
+        return $string;
+    }
+
+    private function nullableSingleLineString(mixed $value, string $path, int $maxLength): ?string
+    {
+        $string = $this->nullableString($value, $path, $maxLength);
+
+        if (null !== $string) {
+            $this->assertSingleLine($string, $path);
+        }
+
+        return $string;
+    }
+
     /** @return list<string> */
     private function stringList(mixed $value, string $path, int $minItems, int $maxItems): array
     {
@@ -208,6 +226,13 @@ final class GeneratedCourseJsonValidator
     {
         if ((new UnicodeString($value))->length() > $maxLength) {
             $this->reject($path, sprintf('dépasse la limite de %d caractères.', $maxLength));
+        }
+    }
+
+    private function assertSingleLine(string $value, string $path): void
+    {
+        if (1 === preg_match('/\R/u', $value)) {
+            $this->reject($path, 'ne peut pas contenir de retour à la ligne.');
         }
     }
 

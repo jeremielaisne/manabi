@@ -32,6 +32,14 @@ class GeneratedCourseJsonValidatorTest extends TestCase
         $this->validator()->validate('{', $this->parameters());
     }
 
+    public function testRejectsJsonLargerThanTheByteLimitBeforeDecoding(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('2500000 octets');
+
+        $this->validator()->validate(str_repeat(' ', 2_500_001), $this->parameters());
+    }
+
     public function testRejectsAJsonArrayAtTheRoot(): void
     {
         $this->expectException(\InvalidArgumentException::class);
@@ -68,6 +76,10 @@ class GeneratedCourseJsonValidatorTest extends TestCase
         yield 'unsupported exercise type' => ['unsupported-type'];
         yield 'too few choices' => ['too-few-choices'];
         yield 'choice with surrounding whitespace' => ['choice-whitespace'];
+        yield 'exercise title with a line break' => ['title-line-break'];
+        yield 'exercise question with a line break' => ['question-line-break'];
+        yield 'exercise question with a Unicode line separator' => ['question-unicode-line-break'];
+        yield 'exercise instruction with a line break' => ['instruction-line-break'];
     }
 
     private function mutatePayload(array $payload, string $case): array
@@ -126,6 +138,18 @@ class GeneratedCourseJsonValidatorTest extends TestCase
                 break;
             case 'choice-whitespace':
                 $payload['lessons'][0]['exercises'][0]['choices'][0] = ' First choice';
+                break;
+            case 'title-line-break':
+                $payload['lessons'][0]['exercises'][0]['title'] = "Exercise\n title";
+                break;
+            case 'question-line-break':
+                $payload['lessons'][0]['exercises'][0]['question'] = "Question\r\ncontinued";
+                break;
+            case 'question-unicode-line-break':
+                $payload['lessons'][0]['exercises'][0]['question'] = "Question\u{2028}continued";
+                break;
+            case 'instruction-line-break':
+                $payload['lessons'][0]['exercises'][0]['instruction'] = "Choose\nan answer.";
                 break;
         }
 
