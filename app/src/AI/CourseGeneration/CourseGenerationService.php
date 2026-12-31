@@ -18,7 +18,7 @@ final class CourseGenerationService
     public function generate(GenerationParameters $parameters): array
     {
         if (count($this->validator->validate($parameters)) > 0) {
-            throw new CourseGenerationException('Les paramètres de génération ne sont pas valides.');
+            throw new CourseGenerationException('Les paramètres de génération ne sont pas valides.', CourseGenerationException::CATEGORY_PARAMETER_VALIDATION);
         }
 
         $subject = $parameters->subject;
@@ -28,7 +28,7 @@ final class CourseGenerationService
         $exercisesPerLesson = $parameters->exercisesPerLesson;
 
         if (null === $subject || null === $theme || null === $level || null === $lessonCount || null === $exercisesPerLesson) {
-            throw new CourseGenerationException('Les paramètres de génération sont incomplets.');
+            throw new CourseGenerationException('Les paramètres de génération sont incomplets.', CourseGenerationException::CATEGORY_PARAMETER_VALIDATION);
         }
 
         $instructions = $this->instructions($parameters);
@@ -41,7 +41,7 @@ final class CourseGenerationService
                 'exercises_per_lesson' => $exercisesPerLesson,
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
         } catch (\JsonException $exception) {
-            throw new CourseGenerationException('Les paramètres contiennent un texte qui ne peut pas être transmis au fournisseur IA.', previous: $exception);
+            throw new CourseGenerationException('Les paramètres contiennent un texte qui ne peut pas être transmis au fournisseur IA.', CourseGenerationException::CATEGORY_PARAMETER_VALIDATION, previous: $exception);
         }
 
         try {
@@ -53,7 +53,11 @@ final class CourseGenerationService
 
             return $this->jsonValidator->validate($json, $parameters);
         } catch (\InvalidArgumentException $exception) {
-            throw new CourseGenerationException('Le fournisseur IA a retourné un contenu qui ne respecte pas le contrat. Aucun cours n’a été enregistré.', previous: $exception);
+            $category = $exception->getPrevious() instanceof \JsonException
+                ? CourseGenerationException::CATEGORY_JSON_DECODING
+                : CourseGenerationException::CATEGORY_GEMINI_RESPONSE;
+
+            throw new CourseGenerationException('Le fournisseur IA a retourné un contenu qui ne respecte pas le contrat. Aucun cours n’a été enregistré.', $category, previous: $exception);
         }
     }
 

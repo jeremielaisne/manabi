@@ -71,10 +71,29 @@ final class CourseGenerationServiceTest extends TestCase
     {
         $httpClient = new MockHttpClient(new MockResponse(self::responseBody('{"course":{},"lessons":[]}')));
 
-        $this->expectException(CourseGenerationException::class);
-        $this->expectExceptionMessage('ne respecte pas le contrat');
+        try {
+            $this->service($httpClient)->generate(new GenerationParameters($this->subject('Anglais'), 'Theme', 'beginner', 3, 3));
+            self::fail('Expected nonconforming generated JSON to be rejected.');
+        } catch (CourseGenerationException $exception) {
+            self::assertStringContainsString('ne respecte pas le contrat', $exception->getMessage());
+            self::assertSame(CourseGenerationException::CATEGORY_GEMINI_RESPONSE, $exception->category);
+            self::assertInstanceOf(\InvalidArgumentException::class, $exception->getPrevious());
+            self::assertNull($exception->getPrevious()->getPrevious());
+        }
+    }
 
-        $this->service($httpClient)->generate(new GenerationParameters($this->subject('Anglais'), 'Theme', 'beginner', 3, 3));
+    public function testMalformedGeneratedJsonIsClassifiedAndPreservesJsonException(): void
+    {
+        $httpClient = new MockHttpClient(new MockResponse(self::responseBody('{invalid')));
+
+        try {
+            $this->service($httpClient)->generate(new GenerationParameters($this->subject('Anglais'), 'Theme', 'beginner', 3, 3));
+            self::fail('Expected malformed generated JSON to be rejected.');
+        } catch (CourseGenerationException $exception) {
+            self::assertSame(CourseGenerationException::CATEGORY_JSON_DECODING, $exception->category);
+            self::assertInstanceOf(\InvalidArgumentException::class, $exception->getPrevious());
+            self::assertInstanceOf(\JsonException::class, $exception->getPrevious()->getPrevious());
+        }
     }
 
     public function testInvalidParametersAreRejectedBeforeCallingProvider(): void
@@ -86,6 +105,7 @@ final class CourseGenerationServiceTest extends TestCase
             self::fail('Expected invalid parameters to be rejected.');
         } catch (CourseGenerationException $exception) {
             self::assertStringContainsString('paramètres', $exception->getMessage());
+            self::assertSame(CourseGenerationException::CATEGORY_PARAMETER_VALIDATION, $exception->category);
         }
 
         self::assertSame(0, $httpClient->getRequestsCount());

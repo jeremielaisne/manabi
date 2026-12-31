@@ -86,6 +86,8 @@ final class GeminiContentGeneratorTest extends TestCase
         } catch (CourseGenerationException $exception) {
             self::assertStringContainsString($expectedMessage, $exception->getMessage());
             self::assertStringNotContainsString('secret provider diagnostics', $exception->getMessage());
+            self::assertSame(CourseGenerationException::CATEGORY_GEMINI_HTTP, $exception->category);
+            self::assertSame($statusCode, $exception->httpStatus);
         }
 
         self::assertSame(1, $httpClient->getRequestsCount());
@@ -111,6 +113,8 @@ final class GeminiContentGeneratorTest extends TestCase
         } catch (CourseGenerationException $exception) {
             self::assertStringContainsString('Impossible de joindre', $exception->getMessage());
             self::assertStringNotContainsString('private timeout diagnostic', $exception->getMessage());
+            self::assertSame(CourseGenerationException::CATEGORY_HTTP_TRANSPORT, $exception->category);
+            self::assertInstanceOf(TransportException::class, $exception->getPrevious());
         }
     }
 
@@ -118,10 +122,14 @@ final class GeminiContentGeneratorTest extends TestCase
     {
         $httpClient = new MockHttpClient(new MockResponse('{invalid'));
 
-        $this->expectException(CourseGenerationException::class);
-        $this->expectExceptionMessage('réponse malformée');
-
-        $this->apiClient($httpClient)->generate('rules', 'input', $this->schema());
+        try {
+            $this->apiClient($httpClient)->generate('rules', 'input', $this->schema());
+            self::fail('Expected malformed provider envelope to be rejected.');
+        } catch (CourseGenerationException $exception) {
+            self::assertStringContainsString('réponse malformée', $exception->getMessage());
+            self::assertSame(CourseGenerationException::CATEGORY_JSON_DECODING, $exception->category);
+            self::assertInstanceOf(\JsonException::class, $exception->getPrevious());
+        }
     }
 
     public function testMissingTextAndIncompleteCandidatesAreRejected(): void

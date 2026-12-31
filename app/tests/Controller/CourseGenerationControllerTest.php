@@ -2,12 +2,14 @@
 
 namespace App\Tests\Controller;
 
+use App\AI\CourseGeneration\CourseGenerationException;
 use App\AI\CourseGeneration\GeminiContentGenerator;
 use App\Entity\Course;
 use App\Entity\LearningDomain;
 use App\Entity\Subject;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
+use Monolog\Handler\TestHandler;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
@@ -144,6 +146,72 @@ final class CourseGenerationControllerTest extends WebTestCase
         self::assertSame(0, static::getContainer()->get(EntityManagerInterface::class)->getRepository(Course::class)->count([]));
     }
 
+    public function testGenerationFailureIsLoggedWithSafeContextAndGenericUserMessage(): void
+    {
+        $this->installProviderError(400, 'PRIVATE_PROVIDER_RESPONSE_MARKER');
+        $this->loginAsAdministrator();
+        $logger = static::getContainer()->get('monolog.logger');
+        $handler = new TestHandler();
+        $logger->pushHandler($handler);
+
+        $crawler = $this->client->request('GET', '/admin/course-generation');
+        $form = $crawler->selectButton('Générer le cours')->form([
+            'course_generation_parameters[subject]' => (string) $this->subjectId(),
+            'course_generation_parameters[theme]' => 'PRIVATE_THEME_MARKER',
+            'course_generation_parameters[level]' => 'beginner',
+            'course_generation_parameters[lessonCount]' => '3',
+            'course_generation_parameters[exercisesPerLesson]' => '3',
+        ]);
+
+        $this->client->submit($form);
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('[role="alert"]', 'La génération a échoué. Vérifiez la configuration du fournisseur ou réessayez plus tard.');
+        self::assertCount(1, $handler->getRecords());
+        $record = $handler->getRecords()[0];
+        self::assertSame('ERROR', $record['level_name']);
+        self::assertSame(CourseGenerationException::CATEGORY_GEMINI_HTTP, $record['context']['category']);
+        self::assertSame(400, $record['context']['http_status']);
+        self::assertSame(CourseGenerationException::class, $record['context']['exception_class']);
+
+        $loggedRecord = json_encode($record, JSON_THROW_ON_ERROR);
+        self::assertStringNotContainsString('PRIVATE_PROVIDER_RESPONSE_MARKER', $loggedRecord);
+        self::assertStringNotContainsString('PRIVATE_THEME_MARKER', $loggedRecord);
+        self::assertStringNotContainsString('diagnostic-test-api-key', $loggedRecord);
+        $logger->popHandler();
+    }
+
+    public function testUnexpectedGenerationFailureLogsItsClassWithoutTechnicalMessage(): void
+    {
+        $this->installUnexpectedFailure();
+        $this->loginAsAdministrator();
+        $logger = static::getContainer()->get('monolog.logger');
+        $handler = new TestHandler();
+        $logger->pushHandler($handler);
+
+        $crawler = $this->client->request('GET', '/admin/course-generation');
+        $form = $crawler->selectButton('Générer le cours')->form([
+            'course_generation_parameters[subject]' => (string) $this->subjectId(),
+            'course_generation_parameters[theme]' => 'Theme de test',
+            'course_generation_parameters[level]' => 'beginner',
+            'course_generation_parameters[lessonCount]' => '3',
+            'course_generation_parameters[exercisesPerLesson]' => '3',
+        ]);
+
+        $this->client->submit($form);
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('[role="alert"]', 'La génération a échoué. Vérifiez la configuration du fournisseur ou réessayez plus tard.');
+        self::assertCount(1, $handler->getRecords());
+        $record = $handler->getRecords()[0];
+        self::assertSame('ERROR', $record['level_name']);
+        self::assertSame(CourseGenerationException::CATEGORY_UNEXPECTED, $record['context']['category']);
+        self::assertSame(\LogicException::class, $record['context']['exception_class']);
+        self::assertArrayNotHasKey('technical_message', $record['context']);
+        self::assertStringNotContainsString('PRIVATE_UNEXPECTED_EXCEPTION_MARKER', json_encode($record, JSON_THROW_ON_ERROR));
+        $logger->popHandler();
+    }
+
     private function installGeneratedResponse(): void
     {
         $lessons = [];
@@ -195,6 +263,29 @@ final class CourseGenerationControllerTest extends WebTestCase
                 'test-api-key',
                 'test-model'
             )
+        );
+    }
+
+    private function installProviderError(int $statusCode, string $responseBody): void
+    {
+        static::getContainer()->set(
+            GeminiContentGenerator::class,
+            new GeminiContentGenerator(
+                new MockHttpClient(new MockResponse($responseBody, ['http_code' => $statusCode])),
+                'diagnostic-test-api-key',
+                'test-model'
+            )
+        );
+    }
+
+    private function installUnexpectedFailure(): void
+    {
+        $httpClient = new MockHttpClient(static function (): never {
+            throw new \LogicException('PRIVATE_UNEXPECTED_EXCEPTION_MARKER');
+        });
+        static::getContainer()->set(
+            GeminiContentGenerator::class,
+            new GeminiContentGenerator($httpClient, 'diagnostic-test-api-key', 'test-model')
         );
     }
 
