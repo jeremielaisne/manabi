@@ -25,6 +25,7 @@ manabi/
     ├── migrations/
     ├── public/
     ├── src/
+    │   ├── AI/
     │   ├── Controller/
     │   ├── DataFixtures/
     │   ├── Entity/
@@ -32,6 +33,11 @@ manabi/
     │   └── Repository/
     ├── templates/
     ├── tests/
+    │   ├── AI/
+    │   ├── Controller/
+    │   ├── Entity/
+    │   ├── Form/
+    │   └── Repository/
     ├── .env
     ├── Makefile
     ├── composer.json
@@ -60,7 +66,7 @@ make -f app/Makefile console
 make -f app/Makefile terminal
 ```
 
-Do not change into `app/` before invoking these Makefile targets: they run `docker compose` without an explicit file and would then select the PostgreSQL configuration under `app/`.
+The Makefile resolves and selects the root `compose.yaml` itself, so its targets can be invoked from the repository root regardless of the shell's working directory.
 
 Install dependencies directly in the PHP container:
 
@@ -68,7 +74,7 @@ Install dependencies directly in the PHP container:
 docker compose -f compose.yaml exec php composer install
 ```
 
-The Makefile's `composer` target runs Composer without arguments and displays its help; it does not install dependencies. Its `install` target builds the image, starts the services, and runs `composer install`:
+The Makefile's `composer` target forwards `COMPOSER_ARGS` to Composer. Its `install` target builds the image, starts the services, and runs `composer install`:
 
 ```bash
 make -f app/Makefile install
@@ -81,22 +87,22 @@ The current domain hierarchy is `LearningDomain → Subject → Course → Lesso
 - **Controllers** in `app/src/Controller/` handle requests, process forms, use repositories and Doctrine's entity manager, and render Twig templates.
 - **Entities** in `app/src/Entity/` define Doctrine attributes, properties, and relationship methods.
 - **Form Types** in `app/src/Form/` define the current entity forms. `ExerciseType` uses model transformers to convert JSON textareas to PHP arrays.
-- **Repositories** in `app/src/Repository/` extend Doctrine's `ServiceEntityRepository`. They currently contain the standard repository setup and no custom query methods.
+- **Repositories** in `app/src/Repository/` extend Doctrine's `ServiceEntityRepository`. They provide ordered queries for learning content; `CourseRepository` also lets the course-generation factory determine the next course position for a subject.
 - **Twig templates** in `app/templates/` render pages and reusable form fragments. `base.html.twig` provides the shared layout.
 - **Stimulus controllers** in `app/assets/controllers/` implement the current browser interactions, including the exercise choice interaction.
 - **Assets** are managed by Symfony AssetMapper from `app/assets/`.
 - **Fixtures** in `app/src/DataFixtures/` provide initial learning domains and subjects. Loading fixtures may purge existing data.
 - **Tests** are in `app/tests/`; PHPUnit is configured by `app/phpunit.dist.xml`.
 
-There is currently no application service layer. Keeping the CRUD flow in controllers is the existing implementation; moving reusable or complex business rules into services is a future option when those rules appear.
+There is no general `Service/` directory. The dedicated `app/src/AI/CourseGeneration/` namespace contains generation parameters, contract limits, strict JSON validation, and an in-memory entity factory. It contains no provider client and is not connected to a generation controller or user interface.
 
 ## 5. Coding Conventions
 
 ### PHP and Symfony
 
-Current code uses typed method parameters and return types in entities and controller actions, Symfony route attributes, dependency injection for repositories and the entity manager, and Doctrine attribute mappings. The project does not currently configure a PHP coding-standard or static-analysis tool, so formatting and analysis rules are not automatically enforced.
+Current code uses typed method parameters and return types in entities and controller actions, Symfony route attributes, dependency injection for repositories and the entity manager, and Doctrine attribute mappings. PHPStan and PHP-CS-Fixer are configured and exposed through the Makefile.
 
-For new code, keep methods focused, use clear names and explicit types, and follow PSR-12 as a project recommendation. Avoid presenting that recommendation as an automated check until a tool is configured.
+Use focused methods, clear names, and explicit types. The configured PHP-CS-Fixer ruleset is `@Symfony`; PHPStan is configured at level 5.
 
 Keep controller actions focused on request coordination. Use Form Types for request fields and repositories for database queries. Add a service only when a reusable or substantial application rule needs a clear home; do not create a service layer solely to match a directory diagram.
 
@@ -104,7 +110,7 @@ Keep controller actions focused on request coordination. Use Form Types for requ
 
 Symfony Form Types currently define fields and handle form transformation. The application controllers call `handleRequest()` and check `isSubmitted()` and `isValid()` before persistence.
 
-Explicit validation constraints are not currently defined on the entities or Form Types. When adding validation, define the rules that match the domain (for example, required titles, valid positions, and exercise answer structure) and cover important behavior with tests. Do not assume a field's HTML `required` attribute replaces server-side validation.
+Symfony validation constraints are present on relevant entities and on `GenerationParameters`; form and entity validation behavior has PHPUnit coverage. The generation JSON validator applies its own strict contract checks before data reaches the factory. Continue deriving constraints from domain rules and cover server-side behavior with tests. Do not assume a field's HTML `required` attribute replaces server-side validation.
 
 ### Doctrine
 
@@ -130,7 +136,7 @@ Stimulus is used for browser interactions. Keep controllers focused on those int
 
 ## 6. Tests and Quality Checks
 
-The current PHPUnit suite contains `app/tests/Entity/EntityRelationshipTest.php`, which checks relationship synchronization, reassignment, and idempotence. It does not currently contain form, controller, or database integration tests.
+The PHPUnit suite covers entity relationship synchronization, form contracts and validation, authentication and controller data consistency, repository ordering, and the AI course-generation foundations. Test files are grouped under `app/tests/Entity/`, `Form/`, `Controller/`, `Repository/`, and `AI/CourseGeneration/`.
 
 Run the full suite from the repository root:
 
@@ -144,19 +150,21 @@ Run the existing relationship test by itself:
 docker compose -f compose.yaml exec php php bin/phpunit tests/Entity/EntityRelationshipTest.php
 ```
 
-The Makefile's `lint` target checks the Symfony container and Twig templates; it does not run a PHP style checker or static analyzer:
+The Makefile exposes the relevant checks from the repository root:
 
 ```bash
 make -f app/Makefile lint
+make -f app/Makefile quality
+make -f app/Makefile test
 ```
 
-The current GitHub Actions workflow at `.github/workflows/ci.yml` installs Composer dependencies, checks PHP syntax under `src/` and `tests/`, and runs PHPUnit. It does not currently run the Makefile lint target, schema validation, a style checker, or static analysis. Do not claim that CI passed without checking a workflow run.
+The current GitHub Actions workflow at `.github/workflows/ci.yml` is the authoritative CI configuration. Check that file for the exact automated steps; do not infer a successful run from a local check or claim a workflow passed without checking its run.
 
 When adding behavior, add focused tests for the behavior and run the relevant test first, then the full suite when practical. Keep test database configuration separate from development data before adding tests that access Doctrine.
 
 ## 7. Security and Environment Configuration
 
-The current application has no authentication or authorization configured; its routes are publicly accessible to anyone who can reach the local service. Treat it as a private/local development application. Before exposing it to other users or deploying it publicly, assess authentication, authorization, CSRF coverage, validation, and data exposure.
+The application has form-based authentication configured. Review `config/packages/security.yaml` and the security controller when changing access rules. The application is still oriented toward a single local administrator; reassess authorization and deployment hardening before exposing it as a multi-user public service.
 
 Do not commit real secrets or credentials. Keep local overrides in ignored files such as `app/.env.local` or `app/.env.dev.local`. The committed `app/.env` value for `APP_SECRET` is a placeholder.
 
@@ -184,6 +192,6 @@ docs: update installation guide
 
 ## 9. Current State and Possible Future Work
 
-The repository currently implements CRUD for subjects, courses, lessons, and exercises, plus a dashboard and a browser-side exercise choice interaction. Authentication, learning progress, exercise attempt history, and AI generation are not implemented.
+The repository currently implements CRUD for subjects, courses, lessons, and exercises, a dashboard, form-based authentication, and a browser-side exercise choice interaction. AI course-generation foundations validate parameters and response JSON and construct an in-memory entity graph, but no provider/API, administration generation workflow, preview, or generated-course persistence is implemented. Learning progress and exercise attempt history are also future work.
 
-Potential future work includes adding focused application services when business rules grow, expanding functional and persistence tests, and adding style or static-analysis tools. Treat these as proposals; do not describe them as existing project components.
+The next AI work is sequenced as administration form and validation, provider integration behind an interface-independent service, form-to-service wiring, preview/editing, then confirmed persistence. Later work includes provider error and cost handling, AI tutoring, and personalized revision. Add focused services or persistence structures only when a defined workflow requires them.

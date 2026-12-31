@@ -1,301 +1,68 @@
 # Manabi – AI Integration
 
-## 1. Overview
+## Current state
 
-Artificial Intelligence is a key planned feature of Manabi.
+AI is a long-term product direction for Manabi. The repository currently contains the local foundations for generating one course for an existing subject, under `app/src/AI/CourseGeneration/`:
 
-The objective is to generate personalized educational content based on the learner's objectives, current level, available study time, and learning preferences.
-
-AI will help create complete learning programs, including courses, lessons, and interactive exercises.
-
-The integration will be designed to remain independent of any specific AI provider.
-
-## 2. Main Objectives
-
-The AI integration should be able to:
-
-- Generate complete learning programs.
-- Create structured courses and lessons.
-- Generate exercises adapted to lesson content.
-- Provide explanations and corrections.
-- Adapt educational content to the learner's level.
-- Suggest additional exercises based on learning difficulties.
-- Support different learning subjects, including languages and music.
-
-## 3. Learning Program Generation
-
-The main workflow is based on generating a complete learning program from a user-defined objective.
-
-### User Input
-
-The learner provides information such as:
-
-| Parameter | Description | Example |
-|---|---|---|
-| Subject | Learning discipline | English |
-| Objective | Desired learning outcome | Improve everyday conversation |
-| Current level | Starting level | A2 |
-| Target level | Desired level | B1 |
-| Available time | Study duration | 20 minutes per day |
-| Duration | Overall learning period | 3 months |
-| Preferences | Learning preferences | More practical exercises |
-
-These parameters will be used to generate a structured learning program.
-
-### Generation Workflow
-
-```text id="a6q5p3"
-User defines learning objective
-            |
-            v
-    AI generates program
-            |
-            v
-   Structured content
-            |
-            v
-    User reviews content
-            |
-            v
-   User edits if necessary
-            |
-            v
-     User approves
-            |
-            v
-   Save to the database
-```
-
-The generated program should contain:
-
-- One or more courses.
-- Ordered lessons.
-- Educational content.
-- Examples and explanations.
-- Exercises associated with each lesson.
-
-## 4. AI Service Architecture
-
-AI-related operations should be isolated in a dedicated service layer.
-
-Proposed structure:
-
-```text id="q7q2f1"
-src/
-└── Service/
-    └── AI/
-        ├── AiService.php
-        ├── CourseGenerator.php
-        ├── ExerciseGenerator.php
-        ├── PromptBuilder.php
-        ├── ContentValidator.php
-        └── Provider/
-            ├── AIProviderInterface.php
-            └── OpenAIProvider.php
-```
-
-This structure is a proposed future organization.
-
-### AIProviderInterface
-
-Defines a common contract for AI providers.
-
-Its purpose is to allow different AI services to be integrated without changing the application's business logic.
-
-### OpenAIProvider
-
-Will implement the provider interface and communicate with the OpenAI API.
-
-Other providers may be added later.
-
-### CourseGenerator
-
-Responsible for generating structured learning programs.
-
-It will receive learning objectives and return structured course content.
-
-### ExerciseGenerator
-
-Responsible for generating exercises based on lesson content.
-
-### PromptBuilder
-
-Responsible for constructing consistent prompts using learner information and educational requirements.
-
-### ContentValidator
-
-Responsible for checking generated content before it can be saved.
-
-## 5. Structured AI Responses
-
-AI-generated content should follow a predefined JSON structure.
-
-Example:
-
-```json
-{
-    "course": {
-        "title": "English for Everyday Conversations",
-        "description": "A beginner-friendly English course.",
-        "lessons": [
-            {
-                "title": "Introducing Yourself",
-                "introduction": "Learn how to introduce yourself.",
-                "content": "Basic expressions used when meeting someone.",
-                "examples": [
-                    "Hello, my name is John.",
-                    "Nice to meet you."
-                ],
-                "summary": "Learn basic self-introduction expressions.",
-                "exercises": [
-                    {
-                        "title": "Choose the correct expression",
-                        "type": "multiple_choice",
-                        "question": "How do you introduce yourself?",
-                        "choices": [
-                            "My name is John.",
-                            "See you tomorrow.",
-                            "Good night."
-                        ],
-                        "correctAnswer": [
-                            "My name is John."
-                        ],
-                        "explanation": "This expression is used to introduce yourself."
-                    }
-                ]
-            }
-        ]
-    }
-}
-```
-
-The JSON structure is an illustrative target format and may evolve.
-
-## 6. Content Validation
-
-AI-generated content must never be saved directly without validation.
-
-The application should validate:
-
-- JSON structure.
-- Required fields.
-- Supported exercise types.
-- Data types.
-- Content length.
-- Correct answer format.
-- Relationships between courses, lessons, and exercises.
-
-Invalid responses should be rejected or handled through a controlled retry mechanism.
-
-The user must be able to review and modify the generated content before saving it.
-
-## 7. Data Persistence
-
-Once approved, generated content will be converted into Doctrine entities.
-
-The expected process is:
-
-1. Validate the generated response.
-2. Create the Course entity.
-3. Create associated Lesson entities.
-4. Create associated Exercise entities.
-5. Assign relationships.
-6. Persist the entities using Doctrine.
-7. Save everything in a database transaction.
-
-Generated content should be stored in the database.
-
-The AI API should not be called every time a course or lesson is displayed.
-
-## 8. Exercise Generation
-
-The AI integration should support several exercise formats.
-
-Planned formats include:
-
-| Type | Description |
+| Class | Current responsibility |
 |---|---|
-| Multiple Choice | Select one or more correct answers. |
-| True or False | Determine whether a statement is correct. |
-| Translation | Translate a sentence or expression. |
-| Fill in the Blanks | Complete a sentence with missing words. |
-| Free Text | Write an answer in the learner's own words. |
-| Reading Comprehension | Answer questions about a text. |
-| Word Matching | Match words with their meanings or translations. |
+| `GenerationParameters` | Holds the subject and requested theme, level, lesson count, and exercises per lesson; Symfony constraints validate these inputs. |
+| `GenerationContract` | Centralizes the supported levels, exercise type, numeric ranges, string limits, and JSON byte limit used by generation. |
+| `GeneratedCourseJsonValidator` | Decodes and validates the provider-shaped JSON, rejects unknown or missing fields and invalid types, checks the requested counts, sequential positions and single-answer QCM consistency, and returns normalized PHP arrays. |
+| `GeneratedCourseFactory` | Converts normalized data and parameters to a complete `Course → Lesson → Exercise` graph in memory. It creates slugs and positions in the application and synchronizes entity associations. |
 
-The exercise data model should remain flexible enough to support these formats.
+Unit tests for these classes are in `app/tests/AI/CourseGeneration/`. The validator and factory do not call an external service. The factory reads the subject's existing courses through `CourseRepository` to assign the next course position, but it does not persist or flush entities.
 
-Different exercise types may require different answer validation strategies.
+The following user-facing and integration capabilities are **not implemented yet**:
 
-## 9. Answer Correction and Feedback
+- An administration form or route for requesting course generation.
+- A prompt builder or provider abstraction.
+- HTTP communication with an AI provider.
+- Preview/edit screens and confirmed persistence of generated content.
+- AI tutoring, learner-result analysis, or personalized revision.
 
-AI may also be used to evaluate answers that cannot be checked with simple predefined comparisons.
+## First generation scope
 
-Examples include:
+The first increment targets a complete course for an existing `Subject`: a title and description, a configured number of ordered lessons, and single-answer multiple-choice exercises for each lesson. Generation parameters are a subject, a required theme (up to 500 characters), a level (`beginner`, `intermediate`, or `advanced`), 3–8 lessons, and 3–5 exercises per lesson.
 
-- Translation exercises.
-- Free-text answers.
-- Written language exercises.
-- Open-ended explanations.
+The exact response contract is implemented in `GenerationContract` and enforced by `GeneratedCourseJsonValidator`; that code is the source of truth. In particular, lesson `examples` is a nullable string, the exercise type is `multiple_choice`, each QCM has 3–5 distinct string choices, and `correctAnswer` contains exactly one offered choice. Positions must be sequential. Unknown keys and malformed, oversized, incomplete, or inconsistent responses are rejected. The contract does not accept Doctrine identifiers, slugs, or relation objects from a provider. The application supplies those when constructing entities.
 
-The correction process should distinguish between:
+The provider should receive only the generation inputs needed for the request. They should be represented as a stable application-owned prompt/input structure: selected subject context, theme, level, lesson count, and exercises per lesson. The requested counts must determine the exact output counts; level must influence vocabulary, concepts, examples, and progression. Provider output must pass the existing validator before it is offered for review.
 
-- Exact answer validation.
-- Acceptable alternative answers.
-- Semantic evaluation.
-- Grammar and vocabulary feedback.
+For the English subject, generated example sentences and exercise sentences should be in English, with pedagogical explanations in French where appropriate. This is a content-quality requirement for the prompt and review process; the current structural validator does not verify language correctness or pedagogical quality.
 
-For subjective answers, AI-generated feedback should be treated as an evaluation rather than an absolute truth.
+## Recommended implementation sequence
 
-The application should provide useful explanations and allow the learner to understand mistakes.
+1. Build the authenticated administration form and validate the selected existing subject, theme, level, lesson count, and exercises per lesson. The parameter model and its constraints already exist, but there is no form or route.
+2. Integrate the AI provider in a service independent of the interface. It should accept validated generation inputs and return provider output without knowing about HTTP form or Twig details.
+3. Connect the form to the service. Enforce the response size limit, validate and normalize the output with `GeneratedCourseJsonValidator`, then construct the graph with `GeneratedCourseFactory`.
+4. Build the preview and editing flow around actual generated content.
+5. Persist the final graph only after the administrator explicitly confirms.
 
-## 10. Security and API Configuration
+This order avoids building a preview against fake data that would later need to be adapted. The parameter model, response validator, and entity factory support parts of this sequence; the form, provider service, integration, preview, editing, and persistence workflow are not implemented. Add focused tests as each step is delivered.
 
-API credentials must never be committed to Git.
+No additional Doctrine entity is currently justified. The existing `Course`, `Lesson`, and `Exercise` entities can represent the first generated result. Persisting generation jobs, retry histories, learner progress, or feedback may call for new data modeling later, but only when a concrete workflow requires durable records.
 
-They should be stored using environment variables or Symfony Secrets.
+## Provider boundary and prompts
 
-Example:
+Keep provider-specific HTTP, authentication headers, response parsing, timeout behavior, and error mapping outside controllers and entities. A small application-facing boundary can be introduced when a provider is selected. Keep the generation contract and entity construction independent of the provider so changing vendors does not change domain behavior. Avoid creating a broad abstraction or multiple generator services before there is a second concrete use case.
 
-```dotenv
-OPENAI_API_KEY=your_api_key
-```
+Prompts should be assembled server-side from validated parameters and clear pedagogical constraints. Treat provider output as untrusted input even when using a provider's structured-output feature: run the existing validator locally. Structural validity does not prove factual correctness, language correctness, or educational quality, so the preview must let the administrator correct content.
 
-The application must:
+## Errors, limits, and secrets
 
-- Keep API keys server-side.
-- Never expose credentials in frontend JavaScript.
-- Handle API errors safely.
-- Avoid logging sensitive information.
-- Apply appropriate request limits.
-- Monitor API usage and costs.
+Provider/API integration should distinguish connection and timeout failures, rate limits, provider errors, and invalid generated output. Show the administrator a useful, non-sensitive message; do not expose credentials, raw provider diagnostics, or learner-facing technical traces. Do not retry every failure automatically: retries can duplicate costs and should be bounded and limited to suitable transient failures.
 
-## 11. Cost and Performance Considerations
+Keep API credentials server-side in local ignored environment configuration or Symfony Secrets. Never commit a real key or expose it to Twig or browser JavaScript. Apply request timeouts and proportionate usage controls. The local validator already limits the JSON response to 2,500,000 bytes before decoding; any provider integration should retain that check and also respect provider token and request limits.
 
-AI requests may involve significant processing time and cost.
+## Roadmap beyond generation
 
-The integration should consider:
+After a reviewed generation-and-save flow is working, Manabi can grow toward its central AI vision:
 
-- Generating content only when requested.
-- Storing approved results.
-- Avoiding unnecessary repeated API calls.
-- Handling timeouts.
-- Limiting generated content size.
-- Providing clear feedback while generation is running.
+- AI tutoring that explains concepts and responds in the context of a lesson.
+- Tracking learner answers and results where a concrete progress feature needs them.
+- Identifying knowledge gaps from observed results.
+- Recommending targeted exercises and revisions.
+- Adjusting learning content and difficulty progressively.
 
-Generated learning content should remain available even when the AI provider is temporarily unavailable.
-
-## 12. Future Improvements
-
-Potential improvements include:
-
-- Personalized learning recommendations.
-- Automatic difficulty adjustment.
-- Adaptive exercise generation.
-- Weakness detection.
-- Spaced repetition.
-- AI-assisted conversation practice.
-- Pronunciation evaluation.
-- Learning progress analysis.
-
-The AI integration will be implemented progressively, starting with complete learning program generation.
+These features need product decisions and, for result tracking, likely additional persistence design. They are future work and are not represented by the current generation classes.

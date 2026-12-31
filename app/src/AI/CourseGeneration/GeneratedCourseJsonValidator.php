@@ -24,7 +24,7 @@ final class GeneratedCourseJsonValidator
         $course = $this->objectFields($root['course'], ['title', 'description'], '$.course');
 
         $validatedCourse = [
-            'title' => $this->requiredString($course['title'], '$.course.title', GenerationContract::MAX_COURSE_TITLE_LENGTH),
+            'title' => $this->requiredSingleLineString($course['title'], '$.course.title', GenerationContract::MAX_COURSE_TITLE_LENGTH),
             'description' => $this->nullableString($course['description'], '$.course.description', GenerationContract::MAX_COURSE_DESCRIPTION_LENGTH),
         ];
 
@@ -79,6 +79,8 @@ final class GeneratedCourseJsonValidator
 
                 $choices = $this->stringList($exercise['choices'], $exercisePath.'.choices', GenerationContract::MIN_CHOICES, GenerationContract::MAX_CHOICES);
                 foreach ($choices as $choiceIndex => $choice) {
+                    $this->assertSingleLine($choice, sprintf('%s.choices[%d]', $exercisePath, $choiceIndex));
+
                     if ($choice !== trim($choice)) {
                         $this->reject(sprintf('%s.choices[%d]', $exercisePath, $choiceIndex), 'ne peut pas avoir d’espace périphérique.');
                     }
@@ -121,7 +123,7 @@ final class GeneratedCourseJsonValidator
             }
 
             $lessons[] = [
-                'title' => $this->requiredString($lesson['title'], $path.'.title', GenerationContract::MAX_LESSON_TITLE_LENGTH),
+                'title' => $this->requiredSingleLineString($lesson['title'], $path.'.title', GenerationContract::MAX_LESSON_TITLE_LENGTH),
                 'introduction' => $this->nullableString($lesson['introduction'], $path.'.introduction', GenerationContract::MAX_LESSON_INTRODUCTION_LENGTH),
                 'content' => $this->requiredString($lesson['content'], $path.'.content', GenerationContract::MAX_LESSON_CONTENT_LENGTH),
                 'examples' => $this->nullableString($lesson['examples'], $path.'.examples', GenerationContract::MAX_LESSON_EXAMPLES_LENGTH),

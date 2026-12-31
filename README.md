@@ -4,7 +4,7 @@
 
 Its goal is to provide a personalized learning environment where users can follow courses, study lessons, complete interactive exercises, and track their progress.
 
-In the future, the application will integrate artificial intelligence to generate complete learning paths tailored to individual learning goals.
+Manabi's long-term direction is to use artificial intelligence for content generation, pedagogical support, and progressively personalized learning. Local foundations for validating a generated course and building its Doctrine object graph are present; the provider/API and user-facing generation workflow are not implemented yet.
 
 ## 🎯 Project Goals
 
@@ -84,33 +84,13 @@ Relationships between entities are managed using Doctrine ORM.
 - Feedback and explanations.
 - Navigation between lessons and courses.
 
-## 🤖 Artificial Intelligence — Future Goals
+## 🤖 Artificial Intelligence
 
-AI integration is one of the main planned improvements for the project.
+The first course-generation foundations exist in `app/src/AI/CourseGeneration/`: validated generation parameters, a centralized strict JSON contract, response validation, and an in-memory factory for a course with lessons and single-answer multiple-choice exercises. Automated tests cover these foundations. They do not call a provider or save generated content.
 
-The goal is to allow learners to define a learning objective and let AI build a personalized learning path.
+The next steps are to build the authenticated administration form and its validation, integrate a provider through a service independent of the interface, connect the form to generation, then build preview/editing and save only after explicit confirmation. This sequence avoids creating a preview with temporary fake data. See [`app/docs/ai-integration.md`](app/docs/ai-integration.md) and [`app/docs/roadmap.md`](app/docs/roadmap.md) for the current boundaries and staged plan.
 
-### Planned Workflow
-
-1. Define a learning objective, level, and time frame.
-2. Generate a complete learning program using AI.
-3. Create multiple courses and lessons.
-4. Generate exercises adapted to the learning content.
-5. Preview, review, and approve the generated program.
-6. Save approved content to the database.
-7. Track results and adapt future exercises.
-
-### Planned Exercise Types
-
-- Multiple-choice questions
-- True or False
-- Translation
-- Fill in the blanks
-- Free-text answers
-- Reading comprehension
-- Word matching
-
-AI-generated content will be stored in the database so it can be accessed and reused without repeatedly calling the API.
+Longer term, Manabi aims to provide an AI tutor, identify learning difficulties from results, and recommend personalized exercises and revision. These capabilities are not implemented yet.
 
 ## 🚀 Installation and Setup
 
@@ -165,15 +145,7 @@ docker compose exec php php bin/console doctrine:schema:validate
 
 ## 🗺️ Roadmap
 
-- [ ] Finalize support for multiple exercise types.
-- [ ] Integrate an AI API.
-- [ ] Generate complete learning paths.
-- [ ] Add a learning progress tracking system.
-- [ ] Store exercise results and history.
-- [ ] Adapt exercises to individual learning difficulties.
-- [ ] Add a flashcard system.
-- [ ] Add audio features for language learning.
-- [ ] Improve the user interface and overall experience.
+See [`app/docs/roadmap.md`](app/docs/roadmap.md) for completed work, the next generation workflow, provider integration, and longer-term AI goals.
 
 ## 📌 Project Philosophy
 

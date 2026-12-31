@@ -1,155 +1,55 @@
 # Manabi – Roadmap
 
-## 1. Overview
+This roadmap separates implemented capabilities from the next user-facing work and longer-term ideas. “Completed” means the behavior exists in the current code; it does not imply that a planned screen or external integration is available.
 
-This document tracks the development progress of Manabi and lists planned improvements.
+## Completed
 
-The roadmap is organized into completed features, current priorities, and future developments.
+### Application foundations
 
-The project is developed incrementally, with a focus on maintaining a simple and consistent architecture.
+- [x] Symfony application with the learning hierarchy `LearningDomain → Subject → Course → Lesson → Exercise`.
+- [x] Doctrine mappings and synchronized parent/child relationship methods.
+- [x] CRUD workflows for subjects, courses, lessons, and exercises.
+- [x] Stable ordering for learning domains, subjects, courses, lessons, and exercises.
+- [x] Form and entity validation, including the exercise JSON form transformer.
+- [x] Form-based authentication and CSRF-protected deletion flows.
+- [x] PHPUnit coverage for entities, forms, controllers, repositories, and AI generation foundations.
+- [x] PHPStan, PHP-CS-Fixer, Symfony container lint, and Twig lint commands.
 
-## 2. Completed Features
+### AI course-generation foundations
 
-### Project Foundation
+- [x] Generation parameters and their constraints (`GenerationParameters`).
+- [x] Centralized generation limits and supported values (`GenerationContract`).
+- [x] Strict JSON response validation (`GeneratedCourseJsonValidator`): JSON size, exact keys, required fields and types, text limits, requested lesson/exercise counts, sequential positions, and single-choice QCM consistency.
+- [x] Single-line checks for titles, exercise questions and instructions, and QCM choices.
+- [x] In-memory creation of a `Course → Lesson → Exercise` object graph (`GeneratedCourseFactory`), including server-side slugs, ordering after existing courses, and synchronized associations.
+- [x] Unit tests for valid and invalid parameters, response validation, and entity graph construction.
 
-- [x] Symfony application setup.
-- [x] Docker development environment.
-- [x] Docker Compose configuration.
-- [x] SQLite database integration.
-- [x] Doctrine ORM configuration.
-- [x] Doctrine Migrations integration.
-- [x] Git repository and GitHub integration.
-- [x] Makefile for common development commands.
-- [x] Initial project documentation.
+These are local foundations only. They do not call an AI provider, expose a generation screen, preview or edit generated content, or save generated courses.
 
-### Educational Content Structure
+## In progress
 
-- [x] LearningDomain entity.
-- [x] Subject entity.
-- [x] Course entity.
-- [x] Lesson entity.
-- [x] Exercise entity.
-- [x] Doctrine entity relationships.
-- [x] Bidirectional relationship synchronization.
-- [x] Mandatory parent-child relationships.
+No user-facing AI generation feature is currently in progress. The technical foundation is complete; the following section is the next priority to start.
 
-### Application Interface
+## Next steps: course generation workflow
 
-- [x] Main dashboard.
-- [x] Learning domain display.
-- [x] Subject navigation.
-- [x] Course creation and display.
-- [x] Lesson creation and display.
-- [x] Exercise creation and display.
-- [x] Basic educational content layout.
-- [x] Navigation between lessons.
+Implement the workflow in this order so the preview is built around real generated content rather than temporary fake data:
 
-### Interactive Exercises
+1. [ ] Build the authenticated administration form and validate the selected existing subject, theme, level, lesson count, and exercises per lesson.
+2. [ ] Integrate an AI provider through a service independent of the interface. Keep credentials server-side, send the validated parameters, and handle provider failures and malformed output.
+3. [ ] Connect the form to that generation service. Validate the response with `GeneratedCourseJsonValidator` and build the in-memory graph with `GeneratedCourseFactory`.
+4. [ ] Build the preview and editing flow for the generated course, lessons, and exercises.
+5. [ ] Persist the edited graph only after explicit administrator confirmation.
 
-- [x] Exercise answer choices.
-- [x] Answer selection.
-- [x] Answer validation.
-- [x] Correct and incorrect feedback.
-- [x] Answer explanations.
-- [x] Stimulus integration.
+Add focused tests at each step. Apply proportionate limits for response size, timeouts, usage, and cost, with bounded retries only where safe. Do not present locally assembled or fixture data as successful AI generation.
 
-## 3. Current Priorities
+## Long-term direction
 
-### Exercise System Improvements
+Manabi should make AI central to content generation, pedagogical support, and progressively personalized learning. Later increments may include:
 
-- [ ] Define a flexible exercise data structure.
-- [ ] Support multiple exercise formats.
-- [ ] Improve answer validation.
-- [ ] Improve exercise presentation.
-- [ ] Add better handling of alternative answers.
+- [ ] An AI tutor that explains concepts and supports the learner in context.
+- [ ] Learning progress and exercise-result tracking, after defining the concrete product needs.
+- [ ] Identifying recurring difficulties from learner results.
+- [ ] Recommending targeted exercises and personalized revision.
+- [ ] Adapting learning content and difficulty from observed results.
 
-### Application Improvements
-
-- [ ] Improve form validation.
-- [ ] Add editing and deletion workflows.
-- [ ] Improve navigation and user experience.
-- [ ] Add consistent ordering for educational content.
-- [ ] Improve responsive layouts.
-
-## 4. AI Integration
-
-### Learning Program Generation
-
-- [ ] Define the AI provider abstraction.
-- [ ] Implement the AI service layer.
-- [ ] Integrate an AI provider.
-- [ ] Build the learning objective form.
-- [ ] Generate complete learning programs.
-- [ ] Generate courses and lessons.
-- [ ] Generate associated exercises.
-- [ ] Validate structured AI responses.
-- [ ] Implement a preview and editing interface.
-- [ ] Save approved content using Doctrine.
-
-### AI-Assisted Learning
-
-- [ ] Generate additional exercises.
-- [ ] Correct free-text answers.
-- [ ] Provide personalized explanations.
-- [ ] Adapt difficulty according to results.
-- [ ] Recommend activities based on learning progress.
-
-## 5. Learning Progress
-
-- [ ] Design the UserProgress entity.
-- [ ] Store exercise attempts and results.
-- [ ] Track lesson completion.
-- [ ] Track course completion.
-- [ ] Display learning statistics.
-- [ ] Identify areas requiring improvement.
-
-## 6. Flashcards and Revision
-
-- [ ] Design the Flashcard entity.
-- [ ] Create flashcards manually.
-- [ ] Generate flashcards using AI.
-- [ ] Implement flashcard review interactions.
-- [ ] Introduce spaced repetition.
-- [ ] Track revision history.
-
-## 7. Language Learning Features
-
-- [ ] Vocabulary management.
-- [ ] Audio playback.
-- [ ] Pronunciation practice.
-- [ ] Listening comprehension.
-- [ ] Grammar exercises.
-- [ ] Conversation practice.
-
-## 8. Music Learning Features
-
-- [ ] Music theory exercises.
-- [ ] Note recognition.
-- [ ] Rhythm exercises.
-- [ ] Ear training.
-- [ ] Audio-based exercises.
-- [ ] Interactive music notation.
-
-## 9. Technical Improvements
-
-- [ ] Add automated tests.
-- [ ] Improve application error handling.
-- [ ] Add structured logging.
-- [ ] Improve security configuration.
-- [ ] Add database backup procedures.
-- [ ] Improve development and deployment workflows.
-
-## 10. Long-Term Vision
-
-The long-term objective is to transform Manabi into a personalized learning environment.
-
-The application should progressively become capable of:
-
-- Generating complete learning programs.
-- Adapting educational content to individual needs.
-- Evaluating learning performance.
-- Identifying weaknesses.
-- Recommending personalized exercises.
-- Supporting multiple learning disciplines.
-
-Manabi should remain simple to maintain while progressively gaining more advanced educational capabilities.
+These are future capabilities, not current application behavior. Introduce data structures or entities only when a specific workflow requires them; no additional Doctrine entity is needed for the current generation foundation.

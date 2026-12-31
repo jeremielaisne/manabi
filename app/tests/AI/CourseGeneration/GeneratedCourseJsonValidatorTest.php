@@ -80,6 +80,10 @@ class GeneratedCourseJsonValidatorTest extends TestCase
         yield 'exercise question with a line break' => ['question-line-break'];
         yield 'exercise question with a Unicode line separator' => ['question-unicode-line-break'];
         yield 'exercise instruction with a line break' => ['instruction-line-break'];
+        yield 'course title with CRLF' => ['course-title-crlf'];
+        yield 'lesson title with a Unicode line separator' => ['lesson-title-unicode-line-break'];
+        yield 'choice with CRLF' => ['choice-crlf'];
+        yield 'choice with a Unicode line separator' => ['choice-unicode-line-break'];
     }
 
     private function mutatePayload(array $payload, string $case): array
@@ -150,6 +154,20 @@ class GeneratedCourseJsonValidatorTest extends TestCase
                 break;
             case 'instruction-line-break':
                 $payload['lessons'][0]['exercises'][0]['instruction'] = "Choose\nan answer.";
+                break;
+            case 'course-title-crlf':
+                $payload['course']['title'] = "Generated\r\ncourse";
+                break;
+            case 'lesson-title-unicode-line-break':
+                $payload['lessons'][0]['title'] = "Lesson\u{2028}title";
+                break;
+            case 'choice-crlf':
+                $payload['lessons'][0]['exercises'][0]['choices'][0] = "Correct\r\nanswer";
+                $payload['lessons'][0]['exercises'][0]['correctAnswer'] = ["Correct\r\nanswer"];
+                break;
+            case 'choice-unicode-line-break':
+                $payload['lessons'][0]['exercises'][0]['choices'][0] = "Correct\u{2028}answer";
+                $payload['lessons'][0]['exercises'][0]['correctAnswer'] = ["Correct\u{2028}answer"];
                 break;
         }
 

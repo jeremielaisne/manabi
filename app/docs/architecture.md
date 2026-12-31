@@ -6,7 +6,7 @@ Manabi is a personal learning platform designed to centralize language and music
 
 The application provides a structured learning environment where educational content is organized into learning domains, subjects, courses, lessons, and exercises.
 
-The long-term goal is to integrate Artificial Intelligence (AI) to generate personalized learning programs and educational content based on individual learning objectives.
+The long-term goal is to make Artificial Intelligence (AI) central to content generation, pedagogical support, and progressively personalized learning. Local course-generation foundations exist; a provider integration and user-facing generation workflow are still future work.
 
 The application is built with Symfony and follows a simple, maintainable architecture.
 
@@ -94,7 +94,7 @@ An exercise contains:
 - An explanation
 - A position
 
-The exercise structure is designed to support several educational formats in the future.
+The exercise structure stores flexible choices and answers, while the current generated-course contract supports only single-answer multiple-choice exercises (`multiple_choice`). Other exercise formats are not part of the current AI generation flow.
 
 ## 4. Entity Relationships
 
@@ -127,11 +127,12 @@ The application follows Symfony's standard organization.
 
 ```text
 src/
+├── AI/CourseGeneration/
 ├── Controller/
+├── DataFixtures/
 ├── Entity/
 ├── Form/
-├── Repository/
-└── Service/
+└── Repository/
 ```
 
 ### Controllers
@@ -168,11 +169,9 @@ Symfony Forms handle data input and validation.
 
 They are used to create and edit educational content.
 
-### Services
+### Application logic
 
-The service layer will contain reusable business logic as the application grows.
-
-It is also where future AI-related operations will be organized.
+There is no general `Service/` layer in the current source tree. AI course-generation logic is grouped under `src/AI/CourseGeneration/`: `GenerationParameters` describes validated request parameters, `GenerationContract` centralizes contract limits, `GeneratedCourseJsonValidator` validates and normalizes JSON, and `GeneratedCourseFactory` builds the Doctrine object graph in memory. The factory uses `CourseRepository` to determine the next course position; it does not persist or flush. There is no provider client or generation controller yet.
 
 ## 6. Frontend Architecture
 
@@ -191,39 +190,13 @@ The frontend is progressively enhanced with JavaScript where interactive behavio
 
 ## 7. Artificial Intelligence Integration
 
-AI integration is a planned architectural component.
+The first AI increment has local foundations for generating a course for an existing subject. `GenerationParameters`, `GenerationContract`, `GeneratedCourseJsonValidator`, and `GeneratedCourseFactory` are implemented under `src/AI/CourseGeneration/`, with corresponding PHPUnit tests under `tests/AI/CourseGeneration/`.
 
-The objective is to generate complete learning programs from user-defined learning objectives.
+The validator enforces the JSON contract and returns normalized data. The factory uses that data to construct a course, ordered lessons, and single-answer multiple-choice exercises in memory, assigning slugs and associations in the application. It does not save entities. The code does not call an AI provider.
 
-### Planned workflow
+Implement the remaining flow in sequence: first the authenticated administration form and parameter validation; then a provider service independent of the interface; then connect the form to that service; then build preview and editing on real generated content; finally persist only after explicit administrator approval. Provider-specific HTTP concerns belong outside entities and controllers, and all provider output must still be validated locally. No new Doctrine entity is needed for this first course-generation flow.
 
-1. The learner defines a learning objective.
-2. The AI generates a structured learning program.
-3. The program contains courses and lessons.
-4. Exercises are generated according to the educational content.
-5. The learner reviews and edits the generated content.
-6. The learner validates the program.
-7. Approved content is stored in the database.
-
-Generated content will be persisted rather than regenerated every time a page is displayed.
-
-### Planned AI Service Structure
-
-```text
-src/
-└── Service/
-    └── AI/
-        ├── AiService.php
-        ├── CourseGenerator.php
-        ├── ExerciseGenerator.php
-        └── PromptBuilder.php
-```
-
-This structure is a proposed future organization and has not yet been implemented.
-
-The AI integration should remain independent of the selected provider to make future provider changes easier.
-
-API credentials must be stored securely and must never be committed to the repository.
+The longer-term direction includes an AI tutor, learning-result analysis, identification of difficulties, and personalized revision. Those capabilities are not implemented and should be introduced incrementally when their workflows are defined.
 
 ## 8. Design Principles
 
@@ -246,7 +219,7 @@ Potential architectural improvements include:
 - Flashcard management.
 - Audio support for language learning.
 - Personalized learning recommendations.
-- AI-generated learning programs.
-- Automated content validation.
+- AI-generated learning programs beyond the current in-memory foundation.
+- Learner progress and result history, if required by a defined workflow.
 
 The architecture will evolve progressively as new features are introduced.
