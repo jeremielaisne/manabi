@@ -26,7 +26,7 @@
                 {% if domain.subjects is not empty %}
                     <div class="subjects-list">
                         {% for subject in domain.subjects %}
-                            <a href="{{ path('app_subject_show', {id: subject.id}) }}"
+                            <a href="{{ path('app_learning_space_lessons', {slug: subject.slug}) }}"
                                class="subject-link">
                                 {{ subject.name }}
                                 <span>→</span>

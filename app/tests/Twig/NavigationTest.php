@@ -30,16 +30,21 @@ final class NavigationTest extends TestCase
         self::assertStringContainsString('Japonais', $navigation);
         self::assertStringContainsString('Échecs', $navigation);
         self::assertStringContainsString('Solfège', $navigation);
+        self::assertStringContainsString('🇬🇧</span> Anglais', $navigation);
+        self::assertStringContainsString('🇯🇵</span> Japonais', $navigation);
+        self::assertStringContainsString('♞</span> Échecs', $navigation);
+        self::assertStringContainsString('🎼</span> Solfège', $navigation);
         self::assertStringContainsString('href="/mes-cours/anglais"', $navigation);
         self::assertStringContainsString('href="/mes-cours/japonais"', $navigation);
         self::assertStringContainsString('href="/mes-cours/echecs"', $navigation);
         self::assertStringContainsString('href="/mes-cours/solfege"', $navigation);
         self::assertStringContainsString('aria-current="page"', $navigation);
+        self::assertStringNotContainsString('ADMINISTRATION', $navigation);
         self::assertStringNotContainsString('/app_course_index', $navigation);
         self::assertStringNotContainsString('/app_course_generation', $navigation);
     }
 
-    public function testAdministratorSeesAllContentAndCourseGenerationLinks(): void
+    public function testAdministratorNavigationContainsOnlyCourseGeneration(): void
     {
         $authorizationChecker = $this->createMock(AuthorizationCheckerInterface::class);
         $authorizationChecker->expects(self::once())
@@ -48,21 +53,21 @@ final class NavigationTest extends TestCase
             ->willReturn(true);
 
         $navigation = $this->twig($authorizationChecker)->render('partials/_main_navigation.html.twig', [
-            'currentPath' => '/course/1',
+            'currentPath' => '/admin/course-generation',
         ]);
 
         self::assertStringContainsString('LANGUE', $navigation);
         self::assertStringContainsString('AUTRE', $navigation);
-        self::assertStringContainsString('Matières', $navigation);
         self::assertStringContainsString('ADMINISTRATION', $navigation);
-        self::assertStringContainsString('Cours', $navigation);
-        self::assertStringContainsString('Leçons', $navigation);
-        self::assertStringContainsString('Exercices', $navigation);
-        self::assertStringContainsString('Générer un cours avec l’IA', $navigation);
-        self::assertStringContainsString('href="/app_subject_index"', $navigation);
-        self::assertStringContainsString('href="/app_course_index"', $navigation);
-        self::assertStringContainsString('href="/app_lesson_index"', $navigation);
-        self::assertStringContainsString('href="/app_exercise_index"', $navigation);
+        self::assertStringContainsString('Générer un cours', $navigation);
+        self::assertStringNotContainsString('Matières', $navigation);
+        self::assertStringNotContainsString('Cours</a>', $navigation);
+        self::assertStringNotContainsString('Leçons</a>', $navigation);
+        self::assertStringNotContainsString('Exercices</a>', $navigation);
+        self::assertStringNotContainsString('app_subject_index', $navigation);
+        self::assertStringNotContainsString('app_course_index', $navigation);
+        self::assertStringNotContainsString('app_lesson_index', $navigation);
+        self::assertStringNotContainsString('app_exercise_index', $navigation);
         self::assertStringContainsString('href="/app_course_generation"', $navigation);
         self::assertStringContainsString('aria-current="page"', $navigation);
     }
@@ -83,7 +88,7 @@ final class NavigationTest extends TestCase
         $twig = new Environment(new FilesystemLoader(dirname(__DIR__, 2).'/templates'));
         $twig->addExtension(new SecurityExtension($authorizationChecker));
         $twig->addFunction(new TwigFunction('path', static function (string $route, array $parameters = []): string {
-            if ('app_learning_space_courses' === $route) {
+            if ('app_learning_space_lessons' === $route) {
                 return '/mes-cours/'.$parameters['slug'];
             }
 

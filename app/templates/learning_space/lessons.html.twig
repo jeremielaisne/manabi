@@ -1,0 +1,38 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Leçons — {{ subject_name }} — Manabi{% endblock %}
+
+{% block body %}
+    <div class="lesson-page">
+        <a href="{{ path('app_dashboard') }}" class="back-link">← Retour à l'accueil</a>
+
+        <header class="lesson-header">
+            <span class="subject-domain">{{ subject ? subject.learningDomain.name : 'Autre' }}</span>
+            <h1>{{ subject_name }}</h1>
+            <p>Leçons classées par cours.</p>
+        </header>
+
+        {% if subject is null %}
+            <p>Cette matière n’est pas encore configurée. Ses leçons apparaîtront ici une fois ajoutée.</p>
+        {% elseif categories is not empty %}
+            <div class="learning-space-lessons">
+                {% for category in categories %}
+                    <section class="lesson-category">
+                        <h2>{{ category.title }}</h2>
+                        <ol class="lesson-category-list">
+                            {% for lesson in category.lessons %}
+                                <li>
+                                    <a href="{{ path('app_lesson_show', {id: lesson.id}) }}">
+                                        Leçon {{ lesson.position }} : {{ lesson.title }}
+                                    </a>
+                                </li>
+                            {% endfor %}
+                        </ol>
+                    </section>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p>Aucune leçon pour le moment.</p>
+        {% endif %}
+    </div>
+{% endblock %}

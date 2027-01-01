@@ -2,58 +2,46 @@
     <section class="sidebar-section" aria-labelledby="language-navigation-label">
         <span class="sidebar-label" id="language-navigation-label">LANGUE</span>
         <div class="sidebar-subcategories">
-            {% for slug, label in {'anglais': 'Anglais', 'japonais': 'Japonais'} %}
-                {% set url = path('app_learning_space_courses', {slug: slug}) %}
-                <a href="{{ url }}"
-                   class="nav-link nav-link-subcategory{% if currentPath == url %} active{% endif %}"
-                   {% if currentPath == url %}aria-current="page"{% endif %}>
-                    {{ label }}
-                </a>
-            {% endfor %}
+            {% set englishUrl = path('app_learning_space_lessons', {slug: 'anglais'}) %}
+            <a href="{{ englishUrl }}"
+               class="nav-link nav-link-subcategory{% if currentPath == englishUrl %} active{% endif %}"
+               {% if currentPath == englishUrl %}aria-current="page"{% endif %}>
+                <span aria-hidden="true">🇬🇧</span> Anglais
+            </a>
+            {% set japaneseUrl = path('app_learning_space_lessons', {slug: 'japonais'}) %}
+            <a href="{{ japaneseUrl }}"
+               class="nav-link nav-link-subcategory{% if currentPath == japaneseUrl %} active{% endif %}"
+               {% if currentPath == japaneseUrl %}aria-current="page"{% endif %}>
+                <span aria-hidden="true">🇯🇵</span> Japonais
+            </a>
         </div>
     </section>
 
     <section class="sidebar-section" aria-labelledby="other-navigation-label">
         <span class="sidebar-label" id="other-navigation-label">AUTRE</span>
         <div class="sidebar-subcategories">
-            {% for slug, label in {'echecs': 'Échecs', 'solfege': 'Solfège'} %}
-                {% set url = path('app_learning_space_courses', {slug: slug}) %}
-                <a href="{{ url }}"
-                   class="nav-link nav-link-subcategory{% if currentPath == url %} active{% endif %}"
-                   {% if currentPath == url %}aria-current="page"{% endif %}>
-                    {{ label }}
-                </a>
-            {% endfor %}
+            {% set chessUrl = path('app_learning_space_lessons', {slug: 'echecs'}) %}
+            <a href="{{ chessUrl }}"
+               class="nav-link nav-link-subcategory{% if currentPath == chessUrl %} active{% endif %}"
+               {% if currentPath == chessUrl %}aria-current="page"{% endif %}>
+                <span aria-hidden="true">♞</span> Échecs
+            </a>
+            {% set solfegeUrl = path('app_learning_space_lessons', {slug: 'solfege'}) %}
+            <a href="{{ solfegeUrl }}"
+               class="nav-link nav-link-subcategory{% if currentPath == solfegeUrl %} active{% endif %}"
+               {% if currentPath == solfegeUrl %}aria-current="page"{% endif %}>
+                <span aria-hidden="true">🎼</span> Solfège
+            </a>
         </div>
     </section>
 
     {% if is_granted('ROLE_ADMIN') %}
         <section class="sidebar-section" aria-labelledby="administration-navigation-label">
             <span class="sidebar-label" id="administration-navigation-label">ADMINISTRATION</span>
-            <a href="{{ path('app_subject_index') }}"
-               class="nav-link{% if currentPath starts with '/subject' %} active{% endif %}"
-               {% if currentPath starts with '/subject' %}aria-current="page"{% endif %}>
-                <span aria-hidden="true">📚</span> Matières
-            </a>
-            <a href="{{ path('app_course_index') }}"
-               class="nav-link{% if currentPath starts with '/course' %} active{% endif %}"
-               {% if currentPath starts with '/course' %}aria-current="page"{% endif %}>
-                <span aria-hidden="true">🗂️</span> Cours
-            </a>
-            <a href="{{ path('app_lesson_index') }}"
-               class="nav-link{% if currentPath starts with '/lesson' %} active{% endif %}"
-               {% if currentPath starts with '/lesson' %}aria-current="page"{% endif %}>
-                <span aria-hidden="true">📖</span> Leçons
-            </a>
-            <a href="{{ path('app_exercise_index') }}"
-               class="nav-link{% if currentPath starts with '/exercise' %} active{% endif %}"
-               {% if currentPath starts with '/exercise' %}aria-current="page"{% endif %}>
-                <span aria-hidden="true">✅</span> Exercices
-            </a>
             <a href="{{ path('app_course_generation') }}"
                class="nav-link{% if currentPath starts with '/admin/course-generation' %} active{% endif %}"
                {% if currentPath starts with '/admin/course-generation' %}aria-current="page"{% endif %}>
-                <span aria-hidden="true">✨</span> Générer un cours avec l’IA
+                <span aria-hidden="true">✨</span> Générer un cours
             </a>
         </section>
     {% endif %}

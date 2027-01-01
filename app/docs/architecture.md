@@ -66,6 +66,7 @@ A subject belongs to one learning domain and can contain multiple courses.
 Represents a structured learning program associated with a subject.
 
 A course contains multiple lessons and provides an organized learning path.
+The subject lesson page lists lessons from all of its courses and uses each course title as a visual group heading. These headings are presentation-only; lessons have no separate category field or entity.
 
 ### Lesson
 
@@ -181,7 +182,7 @@ Stimulus provides lightweight JavaScript interactions without requiring a large 
 
 Current responsibilities include:
 - Displaying educational content.
-- Navigating between courses and lessons.
+- Navigating directly from a subject to its lessons and opening exercises.
 - Selecting exercise answers.
 - Checking answers.
 - Displaying feedback and explanations.

@@ -208,16 +208,16 @@ final class AuthenticationTest extends WebTestCase
         $this->client->request('GET', '/');
 
         self::assertSelectorExists('nav[aria-label="Navigation principale"]');
-        self::assertSelectorExists('nav a[href="/subject"]');
-        self::assertSelectorExists('nav a[href="/course"]');
-        self::assertSelectorExists('nav a[href="/lesson"]');
-        self::assertSelectorExists('nav a[href="/exercise"]');
+        self::assertSelectorNotExists('nav a[href="/subject"]');
+        self::assertSelectorNotExists('nav a[href="/course"]');
+        self::assertSelectorNotExists('nav a[href="/lesson"]');
+        self::assertSelectorNotExists('nav a[href="/exercise"]');
         self::assertSelectorExists('nav a[href="/admin/course-generation"]');
 
         $crudPaths = [
             '/',
-            '/subject', '/subject/new', '/subject/'.$subject->getId(), '/subject/'.$subject->getId().'/edit',
-            '/course', '/course/new', '/course/'.$course->getId(), '/course/'.$course->getId().'/edit',
+            '/subject', '/subject/new', '/subject/'.$subject->getId().'/edit',
+            '/course', '/course/new', '/course/'.$course->getId().'/edit',
             '/lesson', '/lesson/new', '/lesson/'.$lesson->getId(), '/lesson/'.$lesson->getId().'/edit',
             '/exercise', '/exercise/new?lesson='.$lesson->getId(), '/exercise/'.$exercise->getId(), '/exercise/'.$exercise->getId().'/edit',
             '/admin/course-generation',

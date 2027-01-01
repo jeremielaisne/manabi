@@ -3,7 +3,9 @@
 namespace App\Tests\Controller;
 
 use App\Entity\Course;
+use App\Entity\Exercise;
 use App\Entity\LearningDomain;
+use App\Entity\Lesson;
 use App\Entity\Subject;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
@@ -42,12 +44,13 @@ final class LearningSpaceControllerTest extends WebTestCase
         (new SchemaTool($entityManager))->createSchema($entityManager->getMetadataFactory()->getAllMetadata());
 
         $domains = [];
+        $subjects = [];
         foreach ([
-            'anglais' => ['Anglais', 'Langues', 'langues', 'Cours anglais'],
-            'japonais' => ['Japonais', 'Langues', 'langues', 'Cours japonais'],
-            'echecs' => ['Échecs', 'Jeux', 'jeux', 'Cours échecs'],
-            'solfege' => ['Solfège', 'Musique', 'musique', 'Cours solfège'],
-        ] as $slug => [$subjectName, $domainName, $domainSlug, $courseTitle]) {
+            'anglais' => ['Anglais', 'Langues', 'langues'],
+            'japonais' => ['Japonais', 'Langues', 'langues'],
+            'echecs' => ['Échecs', 'Jeux', 'jeux'],
+            'solfege' => ['Solfège', 'Musique', 'musique'],
+        ] as $slug => [$subjectName, $domainName, $domainSlug]) {
             if (!isset($domains[$domainSlug])) {
                 $domains[$domainSlug] = (new LearningDomain())->setName($domainName)->setSlug($domainSlug);
                 $entityManager->persist($domains[$domainSlug]);
@@ -58,14 +61,68 @@ final class LearningSpaceControllerTest extends WebTestCase
                 ->setSlug($slug)
                 ->setIsActive(true);
             $subject->setLearningDomain($domains[$domainSlug]);
-            $course = (new Course())
-                ->setTitle($courseTitle)
-                ->setSlug($slug.'-course')
-                ->setPosition(1);
-            $course->setSubject($subject);
-
+            $subjects[$slug] = $subject;
             $entityManager->persist($subject);
-            $entityManager->persist($course);
+        }
+
+        $courses = [
+            'anglais' => [
+                ['Grammaire', 'anglais-grammaire', 1, [
+                    ['Le présent simple', 'present-simple', 1],
+                    ['Le présent continu', 'present-continu', 2],
+                ]],
+                ['Conjugaison', 'anglais-conjugaison', 2, [
+                    ['Le prétérit', 'preterit', 1],
+                ]],
+            ],
+            'japonais' => [
+                ['Bases du japonais', 'japonais-bases', 1, [
+                    ['Les hiragana', 'hiragana', 1],
+                ]],
+            ],
+            'echecs' => [
+                ['Ouvertures', 'echecs-ouvertures', 1, [
+                    ['Développer ses pièces', 'developpement', 1],
+                ]],
+            ],
+            'solfege' => [
+                ['Lecture musicale', 'solfege-lecture', 1, [
+                    ['Lire les notes', 'lecture-notes', 1],
+                ]],
+            ],
+        ];
+
+        foreach ($courses as $subjectSlug => $subjectCourses) {
+            foreach ($subjectCourses as [$courseTitle, $courseSlug, $coursePosition, $courseLessons]) {
+                $course = (new Course())
+                    ->setTitle($courseTitle)
+                    ->setSlug($courseSlug)
+                    ->setPosition($coursePosition);
+                $course->setSubject($subjects[$subjectSlug]);
+                $entityManager->persist($course);
+
+                foreach ($courseLessons as [$lessonTitle, $lessonSlug, $lessonPosition]) {
+                    $lesson = (new Lesson())
+                        ->setTitle($lessonTitle)
+                        ->setSlug($lessonSlug)
+                        ->setPosition($lessonPosition);
+                    $lesson->setCourse($course);
+                    $entityManager->persist($lesson);
+
+                    if ('present-simple' === $lessonSlug) {
+                        $exercise = (new Exercise())
+                            ->setTitle('Choisir la bonne forme')
+                            ->setType('multiple_choice')
+                            ->setInstruction('Choisis la forme correcte.')
+                            ->setQuestion('She ___ English.')
+                            ->setChoices(['speak', 'speaks'])
+                            ->setCorrectAnswer(['speaks'])
+                            ->setPosition(1);
+                        $exercise->setLesson($lesson);
+                        $entityManager->persist($exercise);
+                    }
+                }
+            }
         }
 
         $entityManager->flush();
@@ -96,43 +153,111 @@ final class LearningSpaceControllerTest extends WebTestCase
         parent::tearDown();
     }
 
-    public function testEachSpaceShowsOnlyItsSubjectCoursesAndMarksItsSidebarLinkActive(): void
+    public function testEachSpaceShowsOnlyItsSubjectLessonsAndGroupsThemByCourse(): void
     {
         $this->loginAsAdministrator();
 
-        foreach ([
-            'anglais' => 'Cours anglais',
-            'japonais' => 'Cours japonais',
-            'echecs' => 'Cours échecs',
-            'solfege' => 'Cours solfège',
-        ] as $slug => $expectedCourse) {
+        $expected = [
+            'anglais' => ['Anglais', ['Le présent simple', 'Le présent continu', 'Le prétérit'], ['Grammaire', 'Conjugaison']],
+            'japonais' => ['Japonais', ['Les hiragana'], ['Bases du japonais']],
+            'echecs' => ['Échecs', ['Développer ses pièces'], ['Ouvertures']],
+            'solfege' => ['Solfège', ['Lire les notes'], ['Lecture musicale']],
+        ];
+
+        foreach ($expected as $slug => [$subjectName, $lessonTitles, $categoryTitles]) {
             $crawler = $this->client->request('GET', '/mes-cours/'.$slug);
 
             self::assertResponseIsSuccessful();
-            self::assertSelectorTextContains('h1', match ($slug) {
-                'anglais' => 'Anglais',
-                'japonais' => 'Japonais',
-                'echecs' => 'Échecs',
-                'solfege' => 'Solfège',
-            });
-            self::assertCount(1, $crawler->filter('.course-link'));
-            self::assertStringContainsString($expectedCourse, trim($crawler->filter('.course-link')->text()));
+            self::assertSelectorTextContains('h1', $subjectName);
+            self::assertCount(count($lessonTitles), $crawler->filter('.lesson-category-list a'));
+            self::assertCount(count($categoryTitles), $crawler->filter('.lesson-category'));
+            self::assertCount(0, $crawler->filter('.lesson-category h2 a'));
             self::assertSame(
                 '/mes-cours/'.$slug,
                 $crawler->filter('.sidebar-subcategories a[aria-current="page"]')->attr('href')
             );
 
-            foreach ([
-                'Cours anglais',
-                'Cours japonais',
-                'Cours échecs',
-                'Cours solfège',
-            ] as $courseTitle) {
-                if ($courseTitle !== $expectedCourse) {
-                    self::assertStringNotContainsString($courseTitle, $crawler->filter('.courses-list')->text());
+            $pageText = $crawler->filter('.learning-space-lessons')->text();
+            foreach ($lessonTitles as $lessonTitle) {
+                self::assertStringContainsString($lessonTitle, $pageText);
+            }
+
+            foreach ($categoryTitles as $index => $categoryTitle) {
+                self::assertSame($categoryTitle, trim($crawler->filter('.lesson-category h2')->eq($index)->text()));
+            }
+
+            foreach ($expected as $otherSlug => [, $otherLessonTitles]) {
+                if ($otherSlug !== $slug) {
+                    foreach ($otherLessonTitles as $otherLessonTitle) {
+                        self::assertStringNotContainsString($otherLessonTitle, $pageText);
+                    }
                 }
             }
         }
+    }
+
+    public function testLessonAndExerciseNavigationAndAnswerCheckingStillWork(): void
+    {
+        $this->loginAsAdministrator();
+        $crawler = $this->client->request('GET', '/mes-cours/anglais');
+
+        $crawler = $this->client->click($crawler->filter('.lesson-category-list a')->first()->link());
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('h1', 'Le présent simple');
+
+        $crawler = $this->client->click($crawler->filter('.exercise-link')->link());
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('h1', 'Choisir la bonne forme');
+
+        $interaction = $crawler->filter('.exercise-interaction');
+        $checkUrl = $interaction->attr('data-exercise-check-url-value');
+        $csrfToken = $interaction->attr('data-exercise-csrf-token-value');
+        self::assertNotNull($checkUrl);
+        self::assertNotNull($csrfToken);
+
+        $this->client->jsonRequest('POST', $checkUrl, [
+            'answer' => 'speaks',
+            '_token' => $csrfToken,
+        ]);
+
+        self::assertResponseIsSuccessful();
+        $result = json_decode($this->client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertTrue($result['correct']);
+    }
+
+    public function testOldSubjectAndCourseDetailRoutesAreNoLongerAvailableForGet(): void
+    {
+        $this->loginAsAdministrator();
+
+        $this->client->request('GET', '/subject/1');
+        self::assertResponseStatusCodeSame(405);
+
+        $this->client->request('GET', '/course/1');
+        self::assertResponseStatusCodeSame(405);
+    }
+
+    public function testChessSpaceRemainsAccessibleBeforeItsSubjectDataIsConfigured(): void
+    {
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        $subject = $entityManager->getRepository(Subject::class)->findOneBy(['slug' => 'echecs']);
+        self::assertInstanceOf(Subject::class, $subject);
+
+        foreach ($subject->getCourses() as $course) {
+            foreach ($course->getLessons() as $lesson) {
+                $entityManager->remove($lesson);
+            }
+            $entityManager->remove($course);
+        }
+        $entityManager->remove($subject);
+        $entityManager->flush();
+
+        $this->loginAsAdministrator();
+        $crawler = $this->client->request('GET', '/mes-cours/echecs');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('h1', 'Échecs');
+        self::assertStringContainsString('Cette matière n’est pas encore configurée', $crawler->filter('.lesson-page')->text());
+        self::assertCount(0, $crawler->filter('.lesson-category-list a'));
     }
 
     private function loginAsAdministrator(): void

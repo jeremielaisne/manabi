@@ -5,7 +5,6 @@ namespace App\Controller;
 use App\Entity\Course;
 use App\Form\CourseType;
 use App\Repository\CourseRepository;
-use App\Repository\LessonRepository;
 use App\Repository\SubjectRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -49,23 +48,19 @@ final class CourseController extends AbstractController
             $entityManager->persist($course);
             $entityManager->flush();
 
-            return $this->redirectToRoute('app_subject_show', [
-                'id' => $course->getSubject()->getId(),
+            $subjectSlug = $course->getSubject()?->getSlug();
+            if (null === $subjectSlug) {
+                throw new \LogicException('A persisted course must belong to a subject.');
+            }
+
+            return $this->redirectToRoute('app_learning_space_lessons', [
+                'slug' => $subjectSlug,
             ], Response::HTTP_SEE_OTHER);
         }
 
         return $this->render('course/new.html.twig', [
             'course' => $course,
             'form' => $form,
-        ]);
-    }
-
-    #[Route('/{id}', name: 'app_course_show', methods: ['GET'])]
-    public function show(Course $course, LessonRepository $lessonRepository): Response
-    {
-        return $this->render('course/show.html.twig', [
-            'course' => $course,
-            'lessons' => $lessonRepository->findOrderedForCourse($course),
         ]);
     }
 

@@ -4,6 +4,7 @@ namespace App\Repository;
 
 use App\Entity\Course;
 use App\Entity\Lesson;
+use App\Entity\Subject;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -27,6 +28,24 @@ class LessonRepository extends ServiceEntityRepository
     public function findOrderedForCourse(Course $course): array
     {
         return $this->findBy(['course' => $course], ['position' => 'ASC', 'title' => 'ASC', 'id' => 'ASC']);
+    }
+
+    /** @return list<Lesson> */
+    public function findOrderedForSubject(Subject $subject): array
+    {
+        return $this->createQueryBuilder('lesson')
+            ->innerJoin('lesson.course', 'course')
+            ->addSelect('course')
+            ->andWhere('course.subject = :subject')
+            ->setParameter('subject', $subject)
+            ->orderBy('course.position', 'ASC')
+            ->addOrderBy('course.title', 'ASC')
+            ->addOrderBy('course.id', 'ASC')
+            ->addOrderBy('lesson.position', 'ASC')
+            ->addOrderBy('lesson.title', 'ASC')
+            ->addOrderBy('lesson.id', 'ASC')
+            ->getQuery()
+            ->getResult();
     }
 
     //    /**

@@ -49,8 +49,8 @@ final class LessonController extends AbstractController
             $entityManager->persist($lesson);
             $entityManager->flush();
 
-            return $this->redirectToRoute('app_course_show', [
-                'id' => $lesson->getCourse()->getId(),
+            return $this->redirectToRoute('app_lesson_show', [
+                'id' => $lesson->getId(),
             ], Response::HTTP_SEE_OTHER);
         }
 

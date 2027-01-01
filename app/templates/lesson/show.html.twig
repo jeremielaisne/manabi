@@ -9,12 +9,8 @@
         <div class="lesson-breadcrumb">
             <a href="{{ path('app_dashboard') }}">Accueil</a>
             <span>›</span>
-            <a href="{{ path('app_subject_show', {id: course.subject.id}) }}">
+            <a href="{{ path('app_learning_space_lessons', {slug: course.subject.slug}) }}">
                 {{ course.subject.name }}
-            </a>
-            <span>›</span>
-            <a href="{{ path('app_course_show', {id: course.id}) }}">
-                {{ course.title }}
             </a>
             <span>›</span>
             <span>{{ lesson.title }}</span>
@@ -109,10 +105,10 @@
                     <strong>{{ nextLesson.title }}</strong>
                 </a>
             {% else %}
-                <a href="{{ path('app_course_show', {id: course.id}) }}"
+                <a href="{{ path('app_learning_space_lessons', {slug: course.subject.slug}) }}"
                    class="lesson-nav-link lesson-nav-next">
-                    Retour au cours →
-                    <strong>{{ course.title }}</strong>
+                    Retour aux leçons →
+                    <strong>{{ course.subject.name }}</strong>
                 </a>
             {% endif %}
         </div>

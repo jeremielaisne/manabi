@@ -25,7 +25,7 @@
                 <td>{{ course.description }}</td>
                 <td>{{ course.position }}</td>
                 <td>
-                    <a href="{{ path('app_course_show', {'id': course.id}) }}">show</a>
+                    <a href="{{ path('app_learning_space_lessons', {slug: course.subject.slug}) }}">Leçons</a>
                     <a href="{{ path('app_course_edit', {'id': course.id}) }}">edit</a>
                 </td>
             </tr>
