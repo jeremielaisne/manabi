@@ -1,0 +1,42 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'lesson_generation.preview_title'|trans }}{% endblock %}
+
+{% block body %}
+    <section class="lesson-generation-page lesson-preview">
+        <a class="back-link" href="{{ path('app_lesson_generation') }}">{{ 'lesson_generation.back_to_generation'|trans }}</a>
+
+        <div class="page-heading">
+            <div>
+                <span class="eyebrow">{{ 'lesson_generation.preview_eyebrow'|trans }}</span>
+                <h1>{{ 'lesson_generation.preview_heading'|trans }}</h1>
+                <p>{{ 'lesson_generation.preview_introduction'|trans }}</p>
+            </div>
+        </div>
+
+        <div class="generation-notice" role="status">
+            {{ 'lesson_generation.preview_notice'|trans }}
+        </div>
+
+        {{ form_start(form, {'attr': {'class': 'generation-form lesson-generation-edit-form'}}) }}
+            {{ form_errors(form) }}
+
+            <article class="generation-card lesson-preview-card">
+                <p class="lesson-preview-subject"><strong>{{ 'lesson_generation.subject_label'|trans }}</strong> {{ subject.name }}</p>
+                {{ form_row(form.title) }}
+                {{ form_row(form.introduction) }}
+                {{ form_row(form.content) }}
+                {{ form_row(form.examples) }}
+                {{ form_row(form.summary) }}
+                {% if form.course is defined %}
+                    {{ form_row(form.course) }}
+                {% endif %}
+
+                <div class="generation-actions">
+                    {{ form_widget(form.update, {'attr': {'class': 'btn-primary'}}) }}
+                    {{ form_widget(form.save, {'attr': {'class': 'btn-primary'}}) }}
+                </div>
+            </article>
+        {{ form_end(form) }}
+    </section>
+{% endblock %}

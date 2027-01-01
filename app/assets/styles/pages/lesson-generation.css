@@ -1,4 +1,4 @@
-.course-generation-page {
+.lesson-generation-page {
     max-width: 820px;
     margin: 0 auto;
 }
@@ -106,62 +106,12 @@
     margin: 22px 0 0;
 }
 
-.course-preview-card h2 {
+.lesson-preview-card h2 {
     margin-bottom: 8px;
 }
 
-.course-preview-subject,
-.course-preview-empty {
+.lesson-preview-subject {
     color: var(--muted);
-}
-
-.course-preview-section {
-    margin-top: 20px;
-}
-
-.course-preview-section h3,
-.course-preview-section h4 {
-    margin-bottom: 8px;
-}
-
-.course-preview-lesson {
-    margin-top: 28px;
-    padding-top: 24px;
-    border-top: 1px solid var(--border);
-}
-
-.course-preview-lesson > h3 {
-    margin: 0;
-}
-
-.course-preview-lesson > h2 {
-    margin: 0 0 18px;
-}
-
-.course-preview-exercise {
-    margin-top: 14px;
-    padding: 16px;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-}
-
-.course-preview-exercise h5 {
-    margin: 0 0 12px;
-}
-
-.course-preview-choices {
-    display: grid;
-    gap: 12px;
-    margin: 18px 0;
-}
-
-.course-preview-choices > div {
-    min-width: 0;
-}
-
-.course-preview-correct-answer {
-    color: var(--primary);
-    font-weight: 600;
 }
 
 @media (max-width: 600px) {

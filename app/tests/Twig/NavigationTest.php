@@ -4,7 +4,10 @@ namespace App\Tests\Twig;
 
 use PHPUnit\Framework\TestCase;
 use Symfony\Bridge\Twig\Extension\SecurityExtension;
+use Symfony\Bridge\Twig\Extension\TranslationExtension;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
+use Symfony\Component\Translation\Loader\ArrayLoader;
+use Symfony\Component\Translation\Translator;
 use Twig\Environment;
 use Twig\Loader\FilesystemLoader;
 use Twig\TwigFunction;
@@ -20,7 +23,7 @@ final class NavigationTest extends TestCase
             ->willReturn(false);
 
         $navigation = $this->twig($authorizationChecker)->render('partials/_main_navigation.html.twig', [
-            'currentPath' => '/mes-cours/japonais',
+            'currentPath' => '/courses/japonais',
         ]);
 
         self::assertStringContainsString('sidebar-navigation', $navigation);
@@ -34,17 +37,17 @@ final class NavigationTest extends TestCase
         self::assertStringContainsString('🇯🇵</span> Japonais', $navigation);
         self::assertStringContainsString('♞</span> Échecs', $navigation);
         self::assertStringContainsString('🎼</span> Solfège', $navigation);
-        self::assertStringContainsString('href="/mes-cours/anglais"', $navigation);
-        self::assertStringContainsString('href="/mes-cours/japonais"', $navigation);
-        self::assertStringContainsString('href="/mes-cours/echecs"', $navigation);
-        self::assertStringContainsString('href="/mes-cours/solfege"', $navigation);
+        self::assertStringContainsString('href="/courses/anglais"', $navigation);
+        self::assertStringContainsString('href="/courses/japonais"', $navigation);
+        self::assertStringContainsString('href="/courses/echecs"', $navigation);
+        self::assertStringContainsString('href="/courses/solfege"', $navigation);
         self::assertStringContainsString('aria-current="page"', $navigation);
         self::assertStringNotContainsString('ADMINISTRATION', $navigation);
         self::assertStringNotContainsString('/app_course_index', $navigation);
         self::assertStringNotContainsString('/app_course_generation', $navigation);
     }
 
-    public function testAdministratorNavigationContainsOnlyCourseGeneration(): void
+    public function testAdministratorNavigationContainsOnlyLessonAndExerciseGeneration(): void
     {
         $authorizationChecker = $this->createMock(AuthorizationCheckerInterface::class);
         $authorizationChecker->expects(self::once())
@@ -53,13 +56,14 @@ final class NavigationTest extends TestCase
             ->willReturn(true);
 
         $navigation = $this->twig($authorizationChecker)->render('partials/_main_navigation.html.twig', [
-            'currentPath' => '/admin/course-generation',
+            'currentPath' => '/admin/lesson-generation',
         ]);
 
         self::assertStringContainsString('LANGUE', $navigation);
         self::assertStringContainsString('AUTRE', $navigation);
         self::assertStringContainsString('ADMINISTRATION', $navigation);
-        self::assertStringContainsString('Générer un cours', $navigation);
+        self::assertStringContainsString('Générer une leçon', $navigation);
+        self::assertStringContainsString('Générer un exercice', $navigation);
         self::assertStringNotContainsString('Matières', $navigation);
         self::assertStringNotContainsString('Cours</a>', $navigation);
         self::assertStringNotContainsString('Leçons</a>', $navigation);
@@ -68,7 +72,8 @@ final class NavigationTest extends TestCase
         self::assertStringNotContainsString('app_course_index', $navigation);
         self::assertStringNotContainsString('app_lesson_index', $navigation);
         self::assertStringNotContainsString('app_exercise_index', $navigation);
-        self::assertStringContainsString('href="/app_course_generation"', $navigation);
+        self::assertStringContainsString('href="/admin/lesson-generation"', $navigation);
+        self::assertStringContainsString('href="/admin/exercise-generation"', $navigation);
         self::assertStringContainsString('aria-current="page"', $navigation);
     }
 
@@ -87,9 +92,30 @@ final class NavigationTest extends TestCase
     {
         $twig = new Environment(new FilesystemLoader(dirname(__DIR__, 2).'/templates'));
         $twig->addExtension(new SecurityExtension($authorizationChecker));
+        $translator = new Translator('fr');
+        $translator->addLoader('array', new ArrayLoader());
+        $translator->addResource('array', [
+            'navigation.primary_label' => 'Navigation principale',
+            'navigation.languages' => 'LANGUE',
+            'navigation.english' => 'Anglais',
+            'navigation.japanese' => 'Japonais',
+            'navigation.other' => 'AUTRE',
+            'navigation.chess' => 'Échecs',
+            'navigation.solfege' => 'Solfège',
+            'navigation.administration' => 'ADMINISTRATION',
+            'navigation.generate_lesson' => 'Générer une leçon',
+            'navigation.generate_exercise' => 'Générer un exercice',
+        ], 'fr', 'messages');
+        $twig->addExtension(new TranslationExtension($translator));
         $twig->addFunction(new TwigFunction('path', static function (string $route, array $parameters = []): string {
             if ('app_learning_space_lessons' === $route) {
-                return '/mes-cours/'.$parameters['slug'];
+                return '/courses/'.$parameters['slug'];
+            }
+            if ('app_lesson_generation' === $route) {
+                return '/admin/lesson-generation';
+            }
+            if ('app_exercise_generation' === $route) {
+                return '/admin/exercise-generation';
             }
 
             return '/'.$route;

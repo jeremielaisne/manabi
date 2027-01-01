@@ -1,42 +1,10 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Accueil - Manabi{% endblock %}
+{% block title %}{{ 'dashboard.title'|trans }}{% endblock %}
 
 {% block body %}
     <div class="dashboard-header">
-        <h1>Bienvenue sur Manabi 👋</h1>
-        <p>Que souhaites-tu apprendre aujourd'hui ?</p>
-    </div>
-
-    <div class="domains-grid">
-        {% for domain in domains %}
-            <div class="domain-card">
-                <div class="domain-title">
-                    <span class="domain-icon">
-                        {% if domain.name == 'Langues' %}
-                            🌍
-                        {% elseif domain.name == 'Musique' %}
-                            🎵
-                        {% endif %}
-                    </span>
-
-                    <h2>{{ domain.name }}</h2>
-                </div>
-
-                {% if domain.subjects is not empty %}
-                    <div class="subjects-list">
-                        {% for subject in domain.subjects %}
-                            <a href="{{ path('app_learning_space_lessons', {slug: subject.slug}) }}"
-                               class="subject-link">
-                                {{ subject.name }}
-                                <span>→</span>
-                            </a>
-                        {% endfor %}
-                    </div>
-                {% else %}
-                    <p>Aucune matière pour le moment.</p>
-                {% endif %}
-            </div>
-        {% endfor %}
+        <h1>{{ 'dashboard.heading'|trans }}</h1>
+        <p>{{ 'dashboard.introduction'|trans }}</p>
     </div>
 {% endblock %}

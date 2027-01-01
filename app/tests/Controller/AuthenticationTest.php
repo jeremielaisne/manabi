@@ -84,12 +84,13 @@ final class AuthenticationTest extends WebTestCase
     {
         foreach ([
             '/',
-            '/subject',
-            '/course',
-            '/lesson',
-            '/exercise',
-            '/admin/course-generation',
-            '/admin/course-generation/preview',
+            '/subjects',
+            '/courses',
+            '/lessons',
+            '/exercises',
+            '/admin/lesson-generation',
+            '/admin/exercise-generation',
+            '/admin/lesson-generation/preview',
         ] as $path) {
             $this->client->request('GET', $path);
 
@@ -133,7 +134,7 @@ final class AuthenticationTest extends WebTestCase
 
         self::assertResponseRedirects('/login');
 
-        $this->client->request('GET', '/subject');
+        $this->client->request('GET', '/subjects');
 
         self::assertResponseRedirects('/login');
     }
@@ -141,25 +142,25 @@ final class AuthenticationTest extends WebTestCase
     public function testCrudDeleteStillRequiresItsCsrfToken(): void
     {
         $entityManager = static::getContainer()->get(EntityManagerInterface::class);
-        $domain = (new LearningDomain())->setName('Languages')->setSlug('languages');
-        $subject = (new Subject())->setName('English')->setSlug('english')->setIsActive(true);
+        $domain = (new LearningDomain())->setName('Langues')->setSlug('langues');
+        $subject = (new Subject())->setName('Anglais')->setSlug('anglais')->setIsActive(true);
         $subject->setLearningDomain($domain);
         $entityManager->persist($domain);
         $entityManager->flush();
         self::assertNotNull($subject->getId());
 
         $this->submitLogin(self::TEST_USERNAME, self::TEST_PASSWORD);
-        $this->client->request('POST', '/subject/'.$subject->getId());
+        $this->client->request('POST', '/subjects/'.$subject->getId());
 
-        self::assertResponseRedirects('/subject');
+        self::assertResponseRedirects('/subjects');
         self::assertNotNull($entityManager->find(Subject::class, $subject->getId()));
     }
 
     public function testExercisePageDoesNotExposeTheCorrectAnswerOrExplanation(): void
     {
         $entityManager = static::getContainer()->get(EntityManagerInterface::class);
-        $domain = (new LearningDomain())->setName('Languages')->setSlug('languages');
-        $subject = (new Subject())->setName('English')->setSlug('english')->setIsActive(true);
+        $domain = (new LearningDomain())->setName('Langues')->setSlug('langues');
+        $subject = (new Subject())->setName('Anglais')->setSlug('anglais')->setIsActive(true);
         $subject->setLearningDomain($domain);
         $course = (new Course())->setTitle('Basics')->setSlug('basics')->setPosition(1);
         $course->setSubject($subject);
@@ -178,7 +179,7 @@ final class AuthenticationTest extends WebTestCase
         self::assertNotNull($exercise->getId());
 
         $this->submitLogin(self::TEST_USERNAME, self::TEST_PASSWORD);
-        $this->client->request('GET', '/exercise/'.$exercise->getId());
+        $this->client->request('GET', '/anglais/exercise/'.$exercise->getId());
 
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('[data-exercise-check-url-value]');
@@ -191,8 +192,8 @@ final class AuthenticationTest extends WebTestCase
     public function testAuthenticatedAdministratorCanAccessCrudPages(): void
     {
         $entityManager = static::getContainer()->get(EntityManagerInterface::class);
-        $domain = (new LearningDomain())->setName('Languages')->setSlug('languages');
-        $subject = (new Subject())->setName('English')->setSlug('english')->setIsActive(true);
+        $domain = (new LearningDomain())->setName('Langues')->setSlug('langues');
+        $subject = (new Subject())->setName('Anglais')->setSlug('anglais')->setIsActive(true);
         $subject->setLearningDomain($domain);
         $course = (new Course())->setTitle('Basics')->setSlug('basics')->setPosition(1);
         $course->setSubject($subject);
@@ -208,25 +209,44 @@ final class AuthenticationTest extends WebTestCase
         $this->client->request('GET', '/');
 
         self::assertSelectorExists('nav[aria-label="Navigation principale"]');
-        self::assertSelectorNotExists('nav a[href="/subject"]');
-        self::assertSelectorNotExists('nav a[href="/course"]');
-        self::assertSelectorNotExists('nav a[href="/lesson"]');
-        self::assertSelectorNotExists('nav a[href="/exercise"]');
-        self::assertSelectorExists('nav a[href="/admin/course-generation"]');
+        self::assertSelectorNotExists('nav a[href="/subjects"]');
+        self::assertSelectorNotExists('nav a[href="/courses"]');
+        self::assertSelectorNotExists('nav a[href="/lessons"]');
+        self::assertSelectorNotExists('nav a[href="/exercises"]');
+        self::assertSelectorExists('nav a[href="/admin/lesson-generation"]');
+        self::assertSelectorExists('nav a[href="/admin/exercise-generation"]');
+        self::assertCount(2, $this->client->getCrawler()->filter('section[aria-labelledby="administration-navigation-label"] a'));
 
         $crudPaths = [
             '/',
-            '/subject', '/subject/new', '/subject/'.$subject->getId().'/edit',
-            '/course', '/course/new', '/course/'.$course->getId().'/edit',
-            '/lesson', '/lesson/new', '/lesson/'.$lesson->getId(), '/lesson/'.$lesson->getId().'/edit',
-            '/exercise', '/exercise/new?lesson='.$lesson->getId(), '/exercise/'.$exercise->getId(), '/exercise/'.$exercise->getId().'/edit',
-            '/admin/course-generation',
+            '/subjects', '/subjects/new', '/subjects/'.$subject->getId().'/edit',
+            '/courses', '/courses/'.$course->getId().'/edit',
+            '/lessons', '/anglais/lesson/'.$lesson->getId(), '/anglais/lesson/'.$lesson->getId().'/edit',
+            '/exercises', '/anglais/exercise/'.$exercise->getId(), '/anglais/exercise/'.$exercise->getId().'/edit',
+            '/admin/lesson-generation', '/admin/exercise-generation',
         ];
 
         foreach ($crudPaths as $path) {
             $this->client->request('GET', $path);
 
             self::assertResponseIsSuccessful(sprintf('Expected an authenticated success for "%s".', $path));
+        }
+
+        $this->client->request('GET', '/anglais/lesson/'.$lesson->getId());
+        self::assertSelectorNotExists('a[href^="/exercises/new"]');
+
+        $this->client->request('GET', '/admin/exercise-generation');
+        self::assertSelectorTextContains('h1', 'Générer un exercice');
+        self::assertSelectorTextContains('.lesson-section', 'La génération IA d’un exercice autonome n’est pas encore disponible.');
+    }
+
+    public function testManualCourseLessonAndExerciseCreationPagesAreUnavailable(): void
+    {
+        $this->submitLogin(self::TEST_USERNAME, self::TEST_PASSWORD);
+
+        foreach (['/courses/new', '/lessons/new', '/exercises/new'] as $path) {
+            $this->client->request('GET', $path);
+            self::assertResponseStatusCodeSame(404, sprintf('Expected "%s" not to expose a manual creation page.', $path));
         }
     }
 

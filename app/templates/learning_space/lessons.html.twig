@@ -1,19 +1,19 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Leçons — {{ subject_name }} — Manabi{% endblock %}
+{% block title %}{{ 'learning_space.title_suffix'|trans }} — {{ subject_name }}{% endblock %}
 
 {% block body %}
     <div class="lesson-page">
-        <a href="{{ path('app_dashboard') }}" class="back-link">← Retour à l'accueil</a>
+        <a href="{{ path('app_dashboard') }}" class="back-link">{{ 'learning_space.back_home'|trans }}</a>
 
         <header class="lesson-header">
-            <span class="subject-domain">{{ subject ? subject.learningDomain.name : 'Autre' }}</span>
+            <span class="subject-domain">{{ subject ? subject.learningDomain.name : 'learning_space.other_domain'|trans }}</span>
             <h1>{{ subject_name }}</h1>
-            <p>Leçons classées par cours.</p>
+            <p>{{ 'learning_space.categorized_lessons'|trans }}</p>
         </header>
 
         {% if subject is null %}
-            <p>Cette matière n’est pas encore configurée. Ses leçons apparaîtront ici une fois ajoutée.</p>
+            <p>{{ 'learning_space.not_configured'|trans }}</p>
         {% elseif categories is not empty %}
             <div class="learning-space-lessons">
                 {% for category in categories %}
@@ -22,8 +22,8 @@
                         <ol class="lesson-category-list">
                             {% for lesson in category.lessons %}
                                 <li>
-                                    <a href="{{ path('app_lesson_show', {id: lesson.id}) }}">
-                                        Leçon {{ lesson.position }} : {{ lesson.title }}
+                                    <a href="{{ path('app_lesson_show', {subjectSlug: subject.slug, id: lesson.id}) }}">
+                                        {{ 'lesson.number'|trans({'%position%': lesson.position}) }} : {{ lesson.title }}
                                     </a>
                                 </li>
                             {% endfor %}
@@ -32,7 +32,7 @@
                 {% endfor %}
             </div>
         {% else %}
-            <p>Aucune leçon pour le moment.</p>
+            <p>{{ 'learning_space.no_lessons'|trans }}</p>
         {% endif %}
     </div>
 {% endblock %}

@@ -1,0 +1,42 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'lesson_generation.title'|trans }}{% endblock %}
+
+{% block body %}
+    <section class="lesson-generation-page">
+        <a class="back-link" href="{{ path('app_dashboard') }}">{{ 'lesson_generation.back_home'|trans }}</a>
+
+        <div class="page-heading">
+            <div>
+                <span class="eyebrow">{{ 'lesson_generation.eyebrow'|trans }}</span>
+                <h1>{{ 'lesson_generation.heading'|trans }}</h1>
+                <p>{{ 'lesson_generation.introduction'|trans }}</p>
+            </div>
+        </div>
+
+        <section class="generation-card" aria-labelledby="generation-form-title">
+            <h2 id="generation-form-title">{{ 'lesson_generation.form_heading'|trans }}</h2>
+
+            {% if generation_error is not null %}
+                <div class="generation-error" role="alert">{{ generation_error }}</div>
+            {% endif %}
+
+            {{ form_start(form, {'attr': {'class': 'generation-form'}}) }}
+                {{ form_errors(form) }}
+
+                <div class="generation-form-grid">
+                    {{ form_row(form.subject) }}
+                    {{ form_row(form.theme) }}
+                    {{ form_row(form.level) }}
+                </div>
+
+                <div class="generation-actions">
+                    <button class="btn-primary" type="submit">{{ 'lesson_generation.generate'|trans }}</button>
+                    <a class="generation-cancel" href="{{ path('app_dashboard') }}">{{ 'lesson_generation.cancel'|trans }}</a>
+                </div>
+            {{ form_end(form) }}
+
+            <p class="generation-footnote">{{ 'lesson_generation.generating_notice'|trans }}</p>
+        </section>
+    </section>
+{% endblock %}

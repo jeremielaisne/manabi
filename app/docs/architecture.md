@@ -6,7 +6,7 @@ Manabi is a personal learning platform designed to centralize language and music
 
 The application provides a structured learning environment where educational content is organized into learning domains, subjects, courses, lessons, and exercises.
 
-The long-term goal is to make Artificial Intelligence (AI) central to content generation, pedagogical support, and progressively personalized learning. Local course-generation foundations and a first Google Gemini API integration are implemented, including a session-backed editable preview; persistence of generated content remains future work.
+The current Gemini workflow generates one lesson at a time, presents an editable session-backed preview, and saves the confirmed lesson into a course. Individual AI exercise generation and personalized learning are future work.
 
 The application is built with Symfony and follows a simple, maintainable architecture.
 
@@ -95,7 +95,7 @@ An exercise contains:
 - An explanation
 - A position
 
-The exercise structure stores flexible choices and answers, while the current generated-course contract supports only single-answer multiple-choice exercises (`multiple_choice`). Other exercise formats are not part of the current AI generation flow.
+The exercise structure stores flexible choices and answers. Existing exercises can be consulted, edited, and corrected; the current AI lesson-generation workflow does not create exercises.
 
 ## 4. Entity Relationships
 
@@ -128,7 +128,8 @@ The application follows Symfony's standard organization.
 
 ```text
 src/
-├── AI/CourseGeneration/
+├── AI/
+│   └── LessonGeneration/
 ├── Controller/
 ├── DataFixtures/
 ├── Entity/
@@ -172,7 +173,7 @@ They are used to create and edit educational content.
 
 ### Application logic
 
-There is no general `Service/` layer in the current source tree. AI course-generation logic is grouped under `src/AI/CourseGeneration/`: `GenerationParameters` describes request parameters, `GenerationContract` centralizes provider-neutral contract limits and static data types, and `GeminiContentGenerator` performs server-side HTTP communication. `CourseGenerationService` builds the prompt and validates provider output with `GeneratedCourseJsonValidator`, which returns normalized data. After successful validation, the authenticated controller stores the normalized data and generation parameters in the session, then calls `GeneratedCourseFactory` on each preview request to build a `Course → Lesson → Exercise` object graph in memory. The edit form revalidates the submitted content before updating the session draft. The entities are never stored in the session or persisted to the database.
+There is no general `Service/` layer in the current source tree. Lesson-generation logic is grouped under `src/AI/LessonGeneration/`; `GeminiContentGenerator` performs shared server-side HTTP communication. The authenticated lesson-generation controller stores only validated lesson data in the session while the administrator edits the preview. On confirmation, `GeneratedLessonFactory` creates one `Lesson` and attaches it to an existing or selected course. When the subject has no course, the controller creates a required course container at save time. Individual exercise generation is not implemented.
 
 ## 6. Frontend Architecture
 
@@ -191,11 +192,11 @@ The frontend is progressively enhanced with JavaScript where interactive behavio
 
 ## 7. Artificial Intelligence Integration
 
-The first AI increment has local foundations and a Google Gemini `generateContent` integration for generating content for an existing subject. `GenerationParameters`, `GenerationContract`, `GeneratedCourseJsonValidator`, `GeneratedCourseFactory`, `GeminiContentGenerator`, and `CourseGenerationService` are implemented under `src/AI/CourseGeneration/`, with corresponding PHPUnit tests under `tests/AI/CourseGeneration/`. Gemini is asked to return `application/json`; the application does not send a JSON Schema to the provider. The local validator remains the authoritative contract check.
+The current AI increment integrates Google Gemini `generateContent` for generating one lesson at a time. `LessonGenerationParameters`, `LessonGenerationContract`, `GeneratedLessonJsonValidator`, `GeneratedLessonFactory`, and `LessonGenerationService` live under `src/AI/LessonGeneration/`; `GeminiContentGenerator` is shared under `src/AI/`. Gemini is asked to return `application/json`; the application does not send a JSON Schema to the provider. The local validator remains the authoritative contract check.
 
-The authenticated `/admin/course-generation` form calls the service after parameter validation. `CourseGenerationService` depends directly on `GeminiContentGenerator`, which uses the configured model and server-side API key. After local JSON validation, the controller stores plain generated data in the session and redirects to an editable preview. The preview route reconstructs the entities in memory; submitted edits are validated locally before the session draft is replaced. No entity is persisted or stored in the session. No real API call has yet been verified with a valid user key.
+The authenticated `/admin/lesson-generation` form calls the service after parameter validation. After local JSON validation, the controller stores plain generated data in the session and redirects to an editable preview. Submitted edits are validated locally before the session draft is replaced. On confirmation, the lesson is persisted and the browser is redirected to its subject-scoped URL. No entity is serialized into the session. No real API call has yet been verified with a valid user key.
 
-The remaining flow is persisting the edited preview only after explicit administrator approval. Provider-specific HTTP concerns remain outside entities, and all provider output and user edits are validated locally. No new Doctrine entity is needed for this first course-generation flow.
+Provider-specific HTTP concerns remain outside entities, and all provider output and user edits are validated locally. No new Doctrine entity was needed for this lesson-generation flow.
 
 The longer-term direction includes an AI tutor, learning-result analysis, identification of difficulties, and personalized revision. Those capabilities are not implemented and should be introduced incrementally when their workflows are defined.
 

@@ -5,14 +5,14 @@ namespace App\Controller;
 use App\Entity\Course;
 use App\Form\CourseType;
 use App\Repository\CourseRepository;
-use App\Repository\SubjectRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
-#[Route('/course')]
+#[Route('/courses')]
 final class CourseController extends AbstractController
 {
     #[Route(name: 'app_course_index', methods: ['GET'])]
@@ -20,47 +20,6 @@ final class CourseController extends AbstractController
     {
         return $this->render('course/index.html.twig', [
             'courses' => $courseRepository->findAllOrdered(),
-        ]);
-    }
-
-    #[Route('/new', name: 'app_course_new', methods: ['GET', 'POST'])]
-    public function new(Request $request, EntityManagerInterface $entityManager, SubjectRepository $subjectRepository): Response
-    {
-        $course = new Course();
-
-        // Retrieve the subject from the URL
-        $subjectId = $request->query->get('subject');
-
-        if ($subjectId) {
-            $subject = $subjectRepository->find($subjectId);
-
-            if (!$subject) {
-                throw $this->createNotFoundException('Matière introuvable.');
-            }
-
-            $course->setSubject($subject);
-        }
-
-        $form = $this->createForm(CourseType::class, $course);
-        $form->handleRequest($request);
-
-        if ($form->isSubmitted() && $form->isValid()) {
-            $entityManager->persist($course);
-            $entityManager->flush();
-
-            $subjectSlug = $course->getSubject()?->getSlug();
-            if (null === $subjectSlug) {
-                throw new \LogicException('A persisted course must belong to a subject.');
-            }
-
-            return $this->redirectToRoute('app_learning_space_lessons', [
-                'slug' => $subjectSlug,
-            ], Response::HTTP_SEE_OTHER);
-        }
-
-        return $this->render('course/new.html.twig', [
-            'course' => $course,
-            'form' => $form,
         ]);
     }
 
@@ -83,18 +42,18 @@ final class CourseController extends AbstractController
     }
 
     #[Route('/{id}', name: 'app_course_delete', methods: ['POST'])]
-    public function delete(Request $request, Course $course, EntityManagerInterface $entityManager): Response
+    public function delete(Request $request, Course $course, EntityManagerInterface $entityManager, TranslatorInterface $translator): Response
     {
         if ($this->isCsrfTokenValid('delete'.$course->getId(), $request->getPayload()->getString('_token'))) {
             if (!$course->getLessons()->isEmpty()) {
-                $this->addFlash('warning', 'Ce cours contient des leçons. Déplacez-les ou supprimez-les avant de supprimer le cours.');
+                $this->addFlash('warning', $translator->trans('flash.course_has_lessons', domain: 'messages'));
 
                 return $this->redirectToRoute('app_course_index', [], Response::HTTP_SEE_OTHER);
             }
 
             $entityManager->remove($course);
             $entityManager->flush();
-            $this->addFlash('success', 'Le cours a été supprimé.');
+            $this->addFlash('success', $translator->trans('flash.course_deleted', domain: 'messages'));
         }
 
         return $this->redirectToRoute('app_course_index', [], Response::HTTP_SEE_OTHER);

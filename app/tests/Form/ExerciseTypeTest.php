@@ -68,7 +68,7 @@ class ExerciseTypeTest extends TestCase
         self::assertFalse($form->isValid());
         self::assertSame([], $exercise->getChoices());
         self::assertSame(
-            'Saisissez un tableau JSON ou un objet JSON valide.',
+            'exercise.invalid_json',
             $form->get('choices')->getErrors()->current()->getMessage()
         );
     }

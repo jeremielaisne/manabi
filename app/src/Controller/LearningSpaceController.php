@@ -10,11 +10,12 @@ use App\Repository\SubjectRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class LearningSpaceController extends AbstractController
 {
     #[Route(
-        '/mes-cours/{slug}',
+        '/courses/{slug}',
         name: 'app_learning_space_lessons',
         methods: ['GET']
     )]
@@ -22,13 +23,14 @@ final class LearningSpaceController extends AbstractController
         string $slug,
         SubjectRepository $subjectRepository,
         LessonRepository $lessonRepository,
+        TranslatorInterface $translator,
     ): Response {
         $subject = $subjectRepository->findOneBy(['slug' => $slug]);
         if (!$subject instanceof Subject && 'echecs' !== $slug) {
             throw $this->createNotFoundException();
         }
 
-        $subjectName = $subject instanceof Subject ? $subject->getName() ?? throw new \LogicException('A persisted subject must have a name.') : 'Échecs';
+        $subjectName = $subject instanceof Subject ? $subject->getName() ?? throw new \LogicException('A persisted subject must have a name.') : $translator->trans('navigation.chess', domain: 'messages');
         /** @var array<int, array{title: string, lessons: list<Lesson>}> $categories */
         $categories = [];
 

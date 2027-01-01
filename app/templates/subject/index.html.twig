@@ -1,17 +1,17 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Mes matières - Manabi{% endblock %}
+{% block title %}{{ 'subject.index_title'|trans }} - Manabi{% endblock %}
 
 {% block body %}
     <section class="page-heading">
         <div>
-            <span class="eyebrow">MON APPRENTISSAGE</span>
-            <h1>Mes matières</h1>
-            <p>Explore tes matières et progresse à ton rythme.</p>
+            <span class="eyebrow">{{ 'subject.eyebrow'|trans }}</span>
+            <h1>{{ 'subject.index_title'|trans }}</h1>
+            <p>{{ 'subject.introduction'|trans }}</p>
         </div>
 
         <a href="{{ path('app_subject_new') }}" class="btn-primary">
-            + Nouvelle matière
+            {{ 'subject.create'|trans }}
         </a>
     </section>
 
@@ -24,35 +24,35 @@
                     </span>
 
                     {% if subject.isActive %}
-                        <span class="status-active">Active</span>
+                        <span class="status-active">{{ 'subject.active_status'|trans }}</span>
                     {% else %}
-                        <span class="status-inactive">Inactive</span>
+                        <span class="status-inactive">{{ 'subject.inactive_status'|trans }}</span>
                     {% endif %}
                 </div>
 
                 <h2>{{ subject.name }}</h2>
 
                 <p class="subject-description">
-                    {{ subject.description ?: 'Aucune description pour le moment.' }}
+                    {{ subject.description ?: 'subject.no_description'|trans }}
                 </p>
 
                 <div class="subject-card-footer">
                     <a href="{{ path('app_learning_space_lessons', {slug: subject.slug}) }}">
-                        Leçons →
+                        {{ 'subject.lessons'|trans }}
                     </a>
                     <a href="{{ path('app_subject_edit', {id: subject.id}) }}"
                        class="edit-link">
-                        Modifier
+                        {{ 'subject.edit'|trans }}
                     </a>
                 </div>
             </article>
         {% else %}
             <div class="empty-state">
                 <span class="subject-arrow">›</span>
-                <h2>Pas encore de matière</h2>
-                <p>Commence par créer ta première matière d'apprentissage.</p>
+                <h2>{{ 'subject.empty_title'|trans }}</h2>
+                <p>{{ 'subject.empty_introduction'|trans }}</p>
                 <a href="{{ path('app_subject_new') }}" class="btn-primary">
-                    Créer ma première matière
+                    {{ 'subject.create_first'|trans }}
                 </a>
             </div>
         {% endfor %}

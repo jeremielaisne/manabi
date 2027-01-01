@@ -87,14 +87,14 @@ The current domain hierarchy is `LearningDomain → Subject → Course → Lesso
 - **Controllers** in `app/src/Controller/` handle requests, process forms, use repositories and Doctrine's entity manager, and render Twig templates.
 - **Entities** in `app/src/Entity/` define Doctrine attributes, properties, and relationship methods.
 - **Form Types** in `app/src/Form/` define the current entity forms. `ExerciseType` uses model transformers to convert JSON textareas to PHP arrays.
-- **Repositories** in `app/src/Repository/` extend Doctrine's `ServiceEntityRepository`. They provide ordered queries for learning content; `CourseRepository` also lets the course-generation factory determine the next course position for a subject.
+- **Repositories** in `app/src/Repository/` extend Doctrine's `ServiceEntityRepository`. They provide ordered queries for learning content; `CourseRepository` provides the subject's courses so lesson generation can reuse or select the correct parent.
 - **Twig templates** in `app/templates/` render pages and reusable form fragments. `base.html.twig` provides the shared layout.
 - **Stimulus controllers** in `app/assets/controllers/` implement the current browser interactions, including the exercise choice interaction.
 - **Assets** are managed by Symfony AssetMapper from `app/assets/`.
 - **Fixtures** in `app/src/DataFixtures/` provide initial learning domains and subjects. Loading fixtures may purge existing data.
 - **Tests** are in `app/tests/`; PHPUnit is configured by `app/phpunit.dist.xml`.
 
-There is no general `Service/` directory. The dedicated `app/src/AI/CourseGeneration/` namespace contains generation parameters and provider-neutral contract limits, `GeminiContentGenerator` for server-side HTTP, `CourseGenerationService` for prompt construction and validation, the strict JSON validator, and an in-memory entity factory. After successful generation and validation, the authenticated course-generation controller stores the generated data as arrays in the session and renders an editable preview. It reconstructs the entity graph for each request and revalidates edits before updating the session; it does not persist or serialize entities.
+There is no general `Service/` directory. `app/src/AI/LessonGeneration/` contains lesson parameters, the JSON contract and validator, the Gemini-backed generation service, and the lesson factory. The shared `app/src/AI/GeminiContentGenerator.php` handles server-side HTTP. The authenticated lesson-generation controller stores validated lesson data as arrays in the session, renders an editable preview, revalidates edits, and persists the lesson only after confirmation. If a subject has no course, it creates the required course container as part of that save.
 
 ## 5. Coding Conventions
 
@@ -110,7 +110,7 @@ Keep controller actions focused on request coordination. Use Form Types for requ
 
 Symfony Form Types currently define fields and handle form transformation. The application controllers call `handleRequest()` and check `isSubmitted()` and `isValid()` before persistence.
 
-Symfony validation constraints are present on relevant entities and on `GenerationParameters`; form and entity validation behavior has PHPUnit coverage. The generation JSON validator applies its own strict contract checks before data reaches the factory. Continue deriving constraints from domain rules and cover server-side behavior with tests. Do not assume a field's HTML `required` attribute replaces server-side validation.
+Symfony validation constraints are present on relevant entities and on `LessonGenerationParameters`; form and entity validation behavior has PHPUnit coverage. The lesson JSON validator applies its own strict contract checks before data reaches the factory. Continue deriving constraints from domain rules and cover server-side behavior with tests. Do not assume a field's HTML `required` attribute replaces server-side validation.
 
 ### Doctrine
 
@@ -136,7 +136,7 @@ Stimulus is used for browser interactions. Keep controllers focused on those int
 
 ## 6. Tests and Quality Checks
 
-The PHPUnit suite covers entity relationship synchronization, form contracts and validation, authentication and controller data consistency, repository ordering, and the AI course-generation foundations. Test files are grouped under `app/tests/Entity/`, `Form/`, `Controller/`, `Repository/`, and `AI/CourseGeneration/`.
+The PHPUnit suite covers entity relationship synchronization, form contracts and validation, authentication and controller data consistency, repository ordering, and the one-lesson Gemini generation workflow. Test files are grouped under `app/tests/Entity/`, `Form/`, `Controller/`, `Repository/`, and `AI/LessonGeneration/`.
 
 Run the full suite from the repository root:
 
@@ -201,6 +201,6 @@ docs: update installation guide
 
 ## 9. Current State and Possible Future Work
 
-The repository currently implements CRUD for subjects, courses, lessons, and exercises, a dashboard, form-based authentication, and a browser-side exercise choice interaction. The authenticated course-generation form calls Google Gemini, validates the returned contract, and displays a session-backed editable preview. The real provider call has not been verified with a valid key and model. Generated-course persistence is not implemented. Learning progress and exercise attempt history are also future work.
+The repository implements subject management, consultation and editing of courses, lessons, and exercises, form-based authentication, and a browser-side exercise choice interaction. Manual creation of courses, lessons, and exercises is not available; a generated lesson is saved only after administrator confirmation. The authenticated lesson-generation form calls Google Gemini and displays a session-backed editable preview. The real provider call has not been verified with a valid key and model. Individual AI exercise generation, learning progress, and exercise attempt history remain future work.
 
-The next AI work is persisting the edited result only after explicit confirmation. Later work includes operational validation with the configured provider, cost and usage monitoring, AI tutoring, and personalized revision. Add focused services or persistence structures only when a defined workflow requires them.
+Later AI work includes operational validation with the configured provider, individual exercise generation, cost and usage monitoring, AI tutoring, and personalized revision. Add focused services or persistence structures only when a defined workflow requires them.

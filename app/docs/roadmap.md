@@ -1,61 +1,40 @@
 # Manabi – Roadmap
 
-This roadmap separates implemented capabilities from the next user-facing work and longer-term ideas. “Completed” means the behavior exists in the current code; it does not imply that a planned screen or external integration is available.
+This roadmap separates implemented capabilities from work that remains. “Completed” describes current code behavior; it does not imply that a live Gemini provider call has been verified.
 
-## Completed
+## Implemented
 
 ### Application foundations
 
 - [x] Symfony application with the learning hierarchy `LearningDomain → Subject → Course → Lesson → Exercise`.
 - [x] Doctrine mappings and synchronized parent/child relationship methods.
-- [x] CRUD workflows for subjects, courses, lessons, and exercises.
-- [x] Stable ordering for learning domains, subjects, courses, lessons, and exercises.
-- [x] Form and entity validation, including the exercise JSON form transformer.
-- [x] Form-based authentication and CSRF-protected deletion flows.
-- [x] PHPUnit coverage for entities, forms, controllers, repositories, and AI generation foundations.
-- [x] PHPStan, PHP-CS-Fixer, Symfony container lint, and Twig lint commands.
+- [x] Consultation, editing, and deletion workflows for existing courses, lessons, and exercises.
+- [x] Direct subject pages at `/courses/{slug}`, listing lessons across all courses for that subject.
+- [x] Subject-scoped lesson and exercise URLs, with 404 responses for mismatched subject slugs.
+- [x] Form-based authentication, `ROLE_ADMIN` protection, and CSRF-protected deletion and exercise-check flows.
+- [x] Stimulus exercise answer checking through the existing AJAX endpoint.
+- [x] French interface translations in one Symfony message catalogue and English technical URL paths.
+- [x] PHPUnit coverage, PHPStan, PHP-CS-Fixer, Symfony container lint, and Twig lint.
 
-### AI course-generation foundations
+Manual creation pages for courses, lessons, and exercises are not available. Existing content can still be edited or deleted where relevant.
 
-- [x] Generation parameters and their constraints (`GenerationParameters`).
-- [x] Centralized generation limits and supported values (`GenerationContract`).
-- [x] Strict JSON response validation (`GeneratedCourseJsonValidator`): JSON size, exact keys, required fields and types, text limits, requested lesson/exercise counts, sequential positions, and single-choice QCM consistency.
-- [x] Single-line checks for titles, exercise questions and instructions, and QCM choices.
-- [x] In-memory creation of a `Course → Lesson → Exercise` object graph (`GeneratedCourseFactory`), including server-side slugs, ordering after existing courses, and synchronized associations.
-- [x] Unit tests for valid and invalid parameters, response validation, and entity graph construction.
+### Gemini lesson generation
 
-The contract and factory foundations listed above do not call a provider. The administration and provider integration status is tracked separately below; preview, editing, and saving generated courses are still absent.
+- [x] Authenticated `/admin/lesson-generation` page with only subject, theme, and level parameters.
+- [x] One-lesson JSON contract and strict server-side validation; no exercises or QCMs are generated in this flow.
+- [x] Google Gemini `generateContent` adapter using Symfony HttpClient and server-side configuration.
+- [x] Session-backed editable preview; changes are revalidated without making another Gemini request.
+- [x] Explicit administrator confirmation before saving the lesson.
+- [x] Reuse of the sole existing course, course selection when several exist, or creation of a required course container when none exists.
+- [x] Safe handling for missing configuration, transport and HTTP errors, malformed responses, and oversized output.
+- [x] Mocked HTTP tests; automated tests do not contact Google.
 
-### Gemini generation request
+Individual exercise generation has a separate `/admin/exercise-generation` entry point, but Gemini-backed generation is not implemented there yet. The page identifies this limitation rather than presenting a nonfunctional form.
 
-- [x] Authenticated administration form and server-side validation for generation parameters.
-- [x] Google Gemini `generateContent` adapter using Symfony HttpClient, configurable model and server-side API key.
-- [x] Generation service that builds pedagogical instructions, sends requested parameters, and validates the returned JSON with the existing contract validator.
-- [x] Safe handling for missing configuration, transport and HTTP errors, malformed/incomplete responses, and oversized output, without automatic retries.
-- [x] Mocked HTTP tests for request construction, provider errors, response parsing, contract rejection, and no course persistence.
+## Remaining work
 
-The implementation has not yet been verified against Google Gemini with a real, valid API key and a model available to the configured AI Studio project. Automated tests do not make real provider calls.
+- [ ] Verify an end-to-end generation with a real Gemini API key and model available to the configured AI Studio project. Keep credentials in ignored `app/.env.local`; never commit them.
+- [ ] Implement independent AI exercise generation on its own page, including its JSON contract, validation, preview, and lesson association. Keep it separate from lesson generation.
+- [ ] Define future product requirements before implementing learning progress, exercise attempt history, tutoring, or personalized revision.
 
-## In progress
-
-- [ ] Configure a real local Gemini key and exact model ID, then verify an end-to-end generation request with the selected AI Studio project/model. No key is committed, and the automated suite uses mocked HTTP responses.
-
-## Next steps: course preview and confirmation
-
-1. [ ] Preview the validated generated course, lessons, and exercises using the in-memory result returned by the generation service.
-2. [ ] Let the administrator edit the generated content before approval.
-3. [ ] Persist the edited graph only after explicit administrator confirmation.
-
-No generated course, lesson, or exercise is currently saved by the generation flow. Add focused tests for the preview handoff and confirmed persistence when those steps are implemented. Do not add automatic retries without a bounded policy because each repeat may incur provider cost.
-
-## Long-term direction
-
-Manabi should make AI central to content generation, pedagogical support, and progressively personalized learning. Later increments may include:
-
-- [ ] An AI tutor that explains concepts and supports the learner in context.
-- [ ] Learning progress and exercise-result tracking, after defining the concrete product needs.
-- [ ] Identifying recurring difficulties from learner results.
-- [ ] Recommending targeted exercises and personalized revision.
-- [ ] Adapting learning content and difficulty from observed results.
-
-These are future capabilities, not current application behavior. Introduce data structures or entities only when a specific workflow requires them; no additional Doctrine entity is needed for the current generation foundation.
+Provider costs, quotas, and availability depend on the selected AI Studio project and model. Do not add automatic retries without a bounded policy because each retry may incur provider cost.

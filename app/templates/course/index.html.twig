@@ -1,19 +1,19 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Course index{% endblock %}
+{% block title %}{{ 'course.index_title'|trans }}{% endblock %}
 
 {% block body %}
-    <h1>Course index</h1>
+    <h1>{{ 'course.index_title'|trans }}</h1>
 
     <table class="table">
         <thead>
             <tr>
-                <th>Id</th>
-                <th>Title</th>
-                <th>Slug</th>
-                <th>Description</th>
-                <th>Position</th>
-                <th>actions</th>
+                <th>{{ 'course.list_id'|trans }}</th>
+                <th>{{ 'course.list_title'|trans }}</th>
+                <th>{{ 'course.list_slug'|trans }}</th>
+                <th>{{ 'course.list_description'|trans }}</th>
+                <th>{{ 'course.list_position'|trans }}</th>
+                <th>{{ 'course.list_actions'|trans }}</th>
             </tr>
         </thead>
         <tbody>
@@ -25,17 +25,16 @@
                 <td>{{ course.description }}</td>
                 <td>{{ course.position }}</td>
                 <td>
-                    <a href="{{ path('app_learning_space_lessons', {slug: course.subject.slug}) }}">Leçons</a>
-                    <a href="{{ path('app_course_edit', {'id': course.id}) }}">edit</a>
+                    <a href="{{ path('app_learning_space_lessons', {slug: course.subject.slug}) }}">{{ 'course.lessons'|trans }}</a>
+                    <a href="{{ path('app_course_edit', {'id': course.id}) }}">{{ 'course.edit'|trans }}</a>
                 </td>
             </tr>
         {% else %}
             <tr>
-                <td colspan="6">no records found</td>
+                <td colspan="6">{{ 'form.none'|trans }}</td>
             </tr>
         {% endfor %}
         </tbody>
     </table>
 
-    <a href="{{ path('app_course_new') }}">Create new</a>
 {% endblock %}

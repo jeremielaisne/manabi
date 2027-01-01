@@ -6,6 +6,9 @@ export default class extends Controller {
     static values = {
         checkUrl: String,
         csrfToken: String,
+        selectAnswerMessage: String,
+        requestErrorMessage: String,
+        networkErrorMessage: String,
     };
 
     select(event) {
@@ -27,7 +30,7 @@ export default class extends Controller {
 
     async check() {
         if (!this.selectedAnswer) {
-            this.feedbackTarget.textContent = 'Sélectionne une réponse avant de vérifier.';
+            this.feedbackTarget.textContent = this.selectAnswerMessageValue;
             this.feedbackTarget.classList.add('is-incorrect');
             return;
         }
@@ -51,7 +54,7 @@ export default class extends Controller {
             const result = await response.json();
 
             if (!response.ok) {
-                this.feedbackTarget.textContent = result.message || 'Impossible de vérifier la réponse. Réessaie.';
+                this.feedbackTarget.textContent = result.message || this.requestErrorMessageValue;
                 this.feedbackTarget.classList.add('is-incorrect');
 
                 return;
@@ -71,7 +74,7 @@ export default class extends Controller {
                 this.feedbackTarget.classList.remove('is-correct');
             }
         } catch {
-            this.feedbackTarget.textContent = 'Impossible de vérifier la réponse. Vérifie ta connexion et réessaie.';
+            this.feedbackTarget.textContent = this.networkErrorMessageValue;
             this.feedbackTarget.classList.add('is-incorrect');
         } finally {
             this.submitTarget.disabled = false;

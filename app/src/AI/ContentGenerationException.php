@@ -1,8 +1,8 @@
 <?php
 
-namespace App\AI\CourseGeneration;
+namespace App\AI;
 
-final class CourseGenerationException extends \RuntimeException
+final class ContentGenerationException extends \RuntimeException
 {
     public const CATEGORY_PARAMETER_VALIDATION = 'parameter_validation';
     public const CATEGORY_CONFIGURATION = 'configuration';

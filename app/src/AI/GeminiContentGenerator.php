@@ -1,6 +1,6 @@
 <?php
 
-namespace App\AI\CourseGeneration;
+namespace App\AI;
 
 use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
@@ -25,11 +25,11 @@ final class GeminiContentGenerator
     public function generate(string $instructions, string $input): string
     {
         if ('' === trim($this->apiKey)) {
-            throw new CourseGenerationException('La génération IA n’est pas configurée. Renseignez GEMINI_API_KEY dans votre configuration locale.', CourseGenerationException::CATEGORY_CONFIGURATION);
+            throw new ContentGenerationException('La génération IA n’est pas configurée. Renseignez GEMINI_API_KEY dans votre configuration locale.', ContentGenerationException::CATEGORY_CONFIGURATION);
         }
 
         if ('' === trim($this->model)) {
-            throw new CourseGenerationException('La génération IA n’est pas configurée. Renseignez GEMINI_MODEL dans votre configuration locale avec le nom du modèle choisi dans Google AI Studio.', CourseGenerationException::CATEGORY_CONFIGURATION);
+            throw new ContentGenerationException('La génération IA n’est pas configurée. Renseignez GEMINI_MODEL dans votre configuration locale avec le nom du modèle choisi dans Google AI Studio.', ContentGenerationException::CATEGORY_CONFIGURATION);
         }
 
         try {
@@ -65,7 +65,7 @@ final class GeminiContentGenerator
 
             return $this->extractText($this->readBoundedBody($response));
         } catch (TransportExceptionInterface $exception) {
-            throw new CourseGenerationException('Impossible de joindre le fournisseur IA. Vérifiez votre connexion et réessayez.', CourseGenerationException::CATEGORY_HTTP_TRANSPORT, previous: $exception);
+            throw new ContentGenerationException('Impossible de joindre le fournisseur IA. Vérifiez votre connexion et réessayez.', ContentGenerationException::CATEGORY_HTTP_TRANSPORT, previous: $exception);
         }
     }
 
@@ -77,7 +77,7 @@ final class GeminiContentGenerator
             if (strlen($body) > self::MAX_RESPONSE_BYTES) {
                 $response->cancel();
 
-                throw new CourseGenerationException('La réponse du fournisseur IA dépasse la taille maximale autorisée.', CourseGenerationException::CATEGORY_GEMINI_RESPONSE);
+                throw new ContentGenerationException('La réponse du fournisseur IA dépasse la taille maximale autorisée.', ContentGenerationException::CATEGORY_GEMINI_RESPONSE);
             }
         }
 
@@ -89,34 +89,34 @@ final class GeminiContentGenerator
         try {
             $payload = json_decode($body, true, 512, JSON_THROW_ON_ERROR);
         } catch (\JsonException $exception) {
-            throw new CourseGenerationException('Le fournisseur IA a retourné une réponse malformée.', CourseGenerationException::CATEGORY_JSON_DECODING, previous: $exception);
+            throw new ContentGenerationException('Le fournisseur IA a retourné une réponse malformée.', ContentGenerationException::CATEGORY_JSON_DECODING, previous: $exception);
         }
 
         if (!is_array($payload)) {
-            throw new CourseGenerationException('Le fournisseur IA a retourné une réponse malformée.', CourseGenerationException::CATEGORY_JSON_DECODING);
+            throw new ContentGenerationException('Le fournisseur IA a retourné une réponse malformée.', ContentGenerationException::CATEGORY_JSON_DECODING);
         }
 
         $candidates = $payload['candidates'] ?? null;
         if (!is_array($candidates) || 1 !== count($candidates) || !is_array($candidates[0] ?? null)) {
             if (is_array($payload['promptFeedback'] ?? null) && isset($payload['promptFeedback']['blockReason'])) {
-                throw new CourseGenerationException('Le fournisseur IA a refusé cette demande de génération.', CourseGenerationException::CATEGORY_GEMINI_RESPONSE);
+                throw new ContentGenerationException('Le fournisseur IA a refusé cette demande de génération.', ContentGenerationException::CATEGORY_GEMINI_RESPONSE);
             }
 
-            throw new CourseGenerationException('Le fournisseur IA n’a pas retourné un contenu exploitable.', CourseGenerationException::CATEGORY_GEMINI_RESPONSE);
+            throw new ContentGenerationException('Le fournisseur IA n’a pas retourné un contenu exploitable.', ContentGenerationException::CATEGORY_GEMINI_RESPONSE);
         }
 
         $candidate = $candidates[0];
         if ('STOP' !== ($candidate['finishReason'] ?? null)) {
             if (in_array($candidate['finishReason'] ?? null, ['SAFETY', 'RECITATION', 'PROHIBITED_CONTENT', 'BLOCKLIST', 'SPII'], true)) {
-                throw new CourseGenerationException('Le fournisseur IA a refusé cette demande de génération.', CourseGenerationException::CATEGORY_GEMINI_RESPONSE);
+                throw new ContentGenerationException('Le fournisseur IA a refusé cette demande de génération.', ContentGenerationException::CATEGORY_GEMINI_RESPONSE);
             }
 
-            throw new CourseGenerationException('Le fournisseur IA a interrompu la génération avant de terminer le contenu.', CourseGenerationException::CATEGORY_GEMINI_RESPONSE);
+            throw new ContentGenerationException('Le fournisseur IA a interrompu la génération avant de terminer le contenu.', ContentGenerationException::CATEGORY_GEMINI_RESPONSE);
         }
 
         $parts = $candidate['content']['parts'] ?? null;
         if (!is_array($parts)) {
-            throw new CourseGenerationException('Le fournisseur IA n’a pas retourné un contenu exploitable.', CourseGenerationException::CATEGORY_GEMINI_RESPONSE);
+            throw new ContentGenerationException('Le fournisseur IA n’a pas retourné un contenu exploitable.', ContentGenerationException::CATEGORY_GEMINI_RESPONSE);
         }
 
         $texts = [];
@@ -127,13 +127,13 @@ final class GeminiContentGenerator
         }
 
         if ([] === $texts) {
-            throw new CourseGenerationException('Le fournisseur IA n’a pas retourné un contenu exploitable.', CourseGenerationException::CATEGORY_GEMINI_RESPONSE);
+            throw new ContentGenerationException('Le fournisseur IA n’a pas retourné un contenu exploitable.', ContentGenerationException::CATEGORY_GEMINI_RESPONSE);
         }
 
         return implode('', $texts);
     }
 
-    private function httpError(int $statusCode, ResponseInterface $response): CourseGenerationException
+    private function httpError(int $statusCode, ResponseInterface $response): ContentGenerationException
     {
         [$providerErrorStatus, $providerErrorCode] = $this->providerErrorDetails($response);
 
@@ -147,9 +147,9 @@ final class GeminiContentGenerator
             $message = 'Le fournisseur IA n’a pas accepté la demande de génération.';
         }
 
-        return new CourseGenerationException(
+        return new ContentGenerationException(
             $message,
-            CourseGenerationException::CATEGORY_GEMINI_HTTP,
+            ContentGenerationException::CATEGORY_GEMINI_HTTP,
             $statusCode,
             $providerErrorStatus,
             $providerErrorCode

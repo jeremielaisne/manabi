@@ -16,15 +16,23 @@ class CourseType extends AbstractType
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         $builder
-            ->add('title')
-            ->add('slug')
+            ->add('title', null, [
+                'label' => 'course.title',
+            ])
+            ->add('slug', null, [
+                'label' => 'course.slug',
+            ])
             ->add('description', null, [
+                'label' => 'course.description',
                 'required' => false,
             ])
-            ->add('position', IntegerType::class)
+            ->add('position', IntegerType::class, [
+                'label' => 'course.position',
+            ])
             ->add('subject', EntityType::class, [
                 'class' => Subject::class,
-                'choice_label' => 'id',
+                'choice_label' => 'name',
+                'label' => 'course.subject',
                 'query_builder' => static fn (SubjectRepository $repository) => $repository->createQueryBuilder('subject')
                     ->orderBy('subject.name', 'ASC')
                     ->addOrderBy('subject.id', 'ASC'),

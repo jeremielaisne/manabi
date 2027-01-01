@@ -1,13 +1,13 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Edit Subject{% endblock %}
+{% block title %}{{ 'subject.edit_title'|trans }}{% endblock %}
 
 {% block body %}
-    <h1>Edit Subject</h1>
+    <h1>{{ 'subject.edit_title'|trans }}</h1>
 
-    {{ include('subject/_form.html.twig', {'button_label': 'Update'}) }}
+    {{ include('subject/_form.html.twig', {'button_label': 'form.update'|trans}) }}
 
-    <a href="{{ path('app_subject_index') }}">back to list</a>
+    <a href="{{ path('app_subject_index') }}">{{ 'subject.back_to_list'|trans }}</a>
 
     {{ include('subject/_delete_form.html.twig') }}
 {% endblock %}

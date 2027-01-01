@@ -10,8 +10,9 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
-#[Route('/subject')]
+#[Route('/subjects')]
 final class SubjectController extends AbstractController
 {
     #[Route(name: 'app_subject_index', methods: ['GET'])]
@@ -61,18 +62,18 @@ final class SubjectController extends AbstractController
     }
 
     #[Route('/{id}', name: 'app_subject_delete', methods: ['POST'])]
-    public function delete(Request $request, Subject $subject, EntityManagerInterface $entityManager): Response
+    public function delete(Request $request, Subject $subject, EntityManagerInterface $entityManager, TranslatorInterface $translator): Response
     {
         if ($this->isCsrfTokenValid('delete'.$subject->getId(), $request->getPayload()->getString('_token'))) {
             if (!$subject->getCourses()->isEmpty()) {
-                $this->addFlash('warning', 'Cette matière contient des cours. Déplacez-les ou supprimez-les avant de supprimer la matière.');
+                $this->addFlash('warning', $translator->trans('flash.subject_has_courses', domain: 'messages'));
 
                 return $this->redirectToRoute('app_subject_index', [], Response::HTTP_SEE_OTHER);
             }
 
             $entityManager->remove($subject);
             $entityManager->flush();
-            $this->addFlash('success', 'La matière a été supprimée.');
+            $this->addFlash('success', $translator->trans('flash.subject_deleted', domain: 'messages'));
         }
 
         return $this->redirectToRoute('app_subject_index', [], Response::HTTP_SEE_OTHER);

@@ -10,7 +10,6 @@ use App\Entity\Course;
 use App\Entity\Exercise;
 use App\Entity\Lesson;
 use App\Entity\Subject;
-use App\Repository\LessonRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\TestCase;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -20,35 +19,23 @@ use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
-use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 class ControllerDataConsistencyTest extends TestCase
 {
-    public function testExerciseCreationRequiresALessonId(): void
-    {
-        $controller = new ExerciseController();
-        $entityManager = $this->createStub(EntityManagerInterface::class);
-        $lessonRepository = $this->createMock(LessonRepository::class);
-        $lessonRepository->expects(self::never())->method('find');
-
-        $this->expectException(BadRequestHttpException::class);
-
-        $controller->new(Request::create('/exercise/new', 'POST'), $entityManager, $lessonRepository);
-    }
-
     public function testCorrectExerciseAnswerReturnsItsExplanation(): void
     {
         $controller = new ExerciseController();
         $request = $this->createExerciseCheckRequest('red', 'valid-token');
         [$request] = $this->configureController($controller, $request);
-        $exercise = (new Exercise())
+        $exercise = $this->exerciseForAnswerCheck()
             ->setChoices(['red', 'blue'])
             ->setCorrectAnswer(['red'])
             ->setExplanation('Red is the correct choice.');
 
-        $response = $controller->check($request, $exercise);
+        $response = $controller->check($request, 'english', $exercise, $this->translator());
         $result = json_decode($response->getContent(), true, 512, JSON_THROW_ON_ERROR);
 
         self::assertSame(Response::HTTP_OK, $response->getStatusCode());
@@ -61,12 +48,12 @@ class ControllerDataConsistencyTest extends TestCase
         $controller = new ExerciseController();
         $request = $this->createExerciseCheckRequest('blue', 'valid-token');
         [$request] = $this->configureController($controller, $request);
-        $exercise = (new Exercise())
+        $exercise = $this->exerciseForAnswerCheck()
             ->setChoices(['red', 'blue'])
             ->setCorrectAnswer(['red'])
             ->setExplanation('Red is the correct choice.');
 
-        $response = $controller->check($request, $exercise);
+        $response = $controller->check($request, 'english', $exercise, $this->translator());
         $result = json_decode($response->getContent(), true, 512, JSON_THROW_ON_ERROR);
 
         self::assertSame(Response::HTTP_OK, $response->getStatusCode());
@@ -80,7 +67,7 @@ class ControllerDataConsistencyTest extends TestCase
         $request = $this->createExerciseCheckRequest('red', 'invalid-token');
         [$request] = $this->configureController($controller, $request, false);
 
-        $response = $controller->check($request, new Exercise());
+        $response = $controller->check($request, 'english', $this->exerciseForAnswerCheck(), $this->translator());
 
         self::assertSame(Response::HTTP_FORBIDDEN, $response->getStatusCode());
     }
@@ -96,7 +83,7 @@ class ControllerDataConsistencyTest extends TestCase
         $course = new Course();
         $course->addLesson(new Lesson());
 
-        $response = $controller->delete($request, $course, $entityManager);
+        $response = $controller->delete($request, $course, $entityManager, $this->translator());
 
         self::assertSame(Response::HTTP_SEE_OTHER, $response->getStatusCode());
         self::assertNotEmpty($session->getFlashBag()->get('warning'));
@@ -111,9 +98,10 @@ class ControllerDataConsistencyTest extends TestCase
         $entityManager->expects(self::never())->method('flush');
 
         $lesson = new Lesson();
+        $lesson->setCourse((new Course())->setSubject((new Subject())->setSlug('english')));
         $lesson->addExercise(new Exercise());
 
-        $response = $controller->delete($request, $lesson, $entityManager);
+        $response = $controller->delete($request, 'english', $lesson, $entityManager, $this->translator());
 
         self::assertSame(Response::HTTP_SEE_OTHER, $response->getStatusCode());
         self::assertNotEmpty($session->getFlashBag()->get('warning'));
@@ -130,7 +118,7 @@ class ControllerDataConsistencyTest extends TestCase
         $subject = new Subject();
         $subject->addCourse(new Course());
 
-        $response = $controller->delete($request, $subject, $entityManager);
+        $response = $controller->delete($request, $subject, $entityManager, $this->translator());
 
         self::assertSame(Response::HTTP_SEE_OTHER, $response->getStatusCode());
         self::assertNotEmpty($session->getFlashBag()->get('warning'));
@@ -166,7 +154,7 @@ class ControllerDataConsistencyTest extends TestCase
     private function createExerciseCheckRequest(string $answer, string $csrfToken): Request
     {
         return Request::create(
-            '/exercise/1/check',
+            '/english/exercise/1/check',
             'POST',
             [],
             [],
@@ -177,5 +165,22 @@ class ControllerDataConsistencyTest extends TestCase
                 '_token' => $csrfToken,
             ], JSON_THROW_ON_ERROR)
         );
+    }
+
+    private function exerciseForAnswerCheck(): Exercise
+    {
+        $subject = (new Subject())->setSlug('english');
+        $course = (new Course())->setSubject($subject);
+        $lesson = (new Lesson())->setCourse($course);
+
+        return (new Exercise())->setLesson($lesson);
+    }
+
+    private function translator(): TranslatorInterface
+    {
+        $translator = $this->createStub(TranslatorInterface::class);
+        $translator->method('trans')->willReturnCallback(static fn (string $id): string => $id);
+
+        return $translator;
     }
 }

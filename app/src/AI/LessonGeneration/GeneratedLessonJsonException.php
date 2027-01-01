@@ -1,8 +1,8 @@
 <?php
 
-namespace App\AI\CourseGeneration;
+namespace App\AI\LessonGeneration;
 
-final class GeneratedCourseJsonException extends \InvalidArgumentException
+final class GeneratedLessonJsonException extends \InvalidArgumentException
 {
     public const FAILURE_EMPTY = 'empty';
     public const FAILURE_INVALID = 'invalid_json';
@@ -12,6 +12,6 @@ final class GeneratedCourseJsonException extends \InvalidArgumentException
         public readonly int $jsonErrorCode,
         \JsonException $previous,
     ) {
-        parent::__construct('La réponse de génération n’est pas un JSON valide.', previous: $previous);
+        parent::__construct('lesson_generation.validation.invalid_json', previous: $previous);
     }
 }

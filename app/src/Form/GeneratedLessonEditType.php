@@ -2,8 +2,10 @@
 
 namespace App\Form;
 
+use App\Entity\Course;
+use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
-use Symfony\Component\Form\Extension\Core\Type\CollectionType;
+use Symfony\Component\Form\Extension\Core\Type\SubmitType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
@@ -15,30 +17,43 @@ final class GeneratedLessonEditType extends AbstractType
     {
         $builder
             ->add('title', TextType::class, [
-                'label' => 'Titre de la leçon',
+                'label' => 'lesson.title_label',
             ])
             ->add('introduction', TextareaType::class, [
-                'label' => 'Introduction',
+                'label' => 'lesson.introduction',
                 'required' => false,
                 'empty_data' => null,
             ])
             ->add('content', TextareaType::class, [
-                'label' => 'Contenu',
+                'label' => 'lesson.content',
             ])
             ->add('examples', TextareaType::class, [
-                'label' => 'Exemples',
+                'label' => 'lesson.examples',
                 'required' => false,
                 'empty_data' => null,
             ])
             ->add('summary', TextareaType::class, [
-                'label' => 'Résumé',
+                'label' => 'lesson.summary',
             ])
-            ->add('exercises', CollectionType::class, [
-                'entry_type' => GeneratedExerciseEditType::class,
-                'entry_options' => ['label' => false],
-                'allow_add' => false,
-                'allow_delete' => false,
-                'label' => false,
+        ;
+
+        if (count($options['courses']) > 1) {
+            $builder->add('course', EntityType::class, [
+                'class' => Course::class,
+                'choices' => $options['courses'],
+                'choice_label' => 'title',
+                'label' => 'lesson_generation.course',
+                'placeholder' => 'lesson_generation.course_placeholder',
+                'required' => false,
+            ]);
+        }
+
+        $builder
+            ->add('update', SubmitType::class, [
+                'label' => 'lesson_generation.update_preview',
+            ])
+            ->add('save', SubmitType::class, [
+                'label' => 'lesson_generation.save_lesson',
             ])
         ;
     }
@@ -47,6 +62,8 @@ final class GeneratedLessonEditType extends AbstractType
     {
         $resolver->setDefaults([
             'data_class' => null,
+            'courses' => [],
         ]);
+        $resolver->setAllowedTypes('courses', 'array');
     }
 }

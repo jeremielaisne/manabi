@@ -75,22 +75,23 @@ Relationships between entities are managed using Doctrine ORM.
 ## ✨ Current Features
 
 - Learning domain and subject management.
-- Course creation and browsing.
-- Lesson creation and browsing.
-- Exercise management within lessons.
+- Subject-based lesson browsing across all of a subject's courses.
+- Editing and deletion of existing courses, lessons, and exercises.
 - Educational content display.
 - Interactive exercises with answer selection.
 - Automatic answer validation.
 - Feedback and explanations.
-- Navigation between lessons and courses.
+- Navigation between lessons and exercises.
+- French interface text centralized in Symfony translations.
+- English technical URL paths, such as `/courses/anglais`.
 
 ## 🤖 Artificial Intelligence
 
-Manabi now has an authenticated course-generation form and a server-side Google Gemini integration in `app/src/AI/CourseGeneration/`. The service requests structured JSON through Symfony HttpClient and validates the response against the existing course contract. Automated tests use mocked HTTP responses; a real provider call has not yet been verified. The current flow does not preview or save the generated course. Configure `GEMINI_API_KEY` and `GEMINI_MODEL` in ignored `app/.env.local`; see [`app/docs/ai-integration.md`](app/docs/ai-integration.md).
+The authenticated `/admin/lesson-generation` workflow uses Google Gemini to generate one lesson at a time. The response is validated against a strict lesson-only JSON contract, shown in an editable preview, and saved only after administrator confirmation. A lesson is attached to its subject's existing course; a course container is created only when the subject has no course, and a course must be selected when several exist.
 
-The next steps are to verify a real provider request, build preview and editing around the validated in-memory result, then save only after explicit confirmation. See [`app/docs/ai-integration.md`](app/docs/ai-integration.md) and [`app/docs/roadmap.md`](app/docs/roadmap.md) for configuration and current boundaries.
+Individual AI exercise generation is not implemented yet. Existing exercises remain available for consultation, editing, and answer correction. Automated tests mock HTTP responses; a real provider call has not yet been verified. Configure `GEMINI_API_KEY` and `GEMINI_MODEL` in ignored `app/.env.local`; see [`app/docs/ai-integration.md`](app/docs/ai-integration.md).
 
-Longer term, Manabi aims to provide an AI tutor, identify learning difficulties from results, and recommend personalized exercises and revision. These capabilities are not implemented yet.
+Longer term, Manabi aims to provide an AI tutor, identify learning difficulties from results, and recommend personalized revision. These capabilities are not implemented yet.
 
 ## 🚀 Installation and Setup
 

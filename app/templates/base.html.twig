@@ -16,7 +16,7 @@
 <body>
     <div class="app-layout">
         <aside class="sidebar">
-            <a href="{{ path('app_dashboard') }}" class="brand" aria-label="Accueil Manabi">
+            <a href="{{ path('app_dashboard') }}" class="brand" aria-label="{{ 'layout.brand_home'|trans }}">
                 <span class="brand-icon">学</span>
                 <span>manabi</span>
             </a>
@@ -28,19 +28,19 @@
             <div class="sidebar-footer">
                 <span class="avatar">J</span>
                 <div>
-                    <strong>Mon espace</strong>
-                    <small>{% if is_granted('ROLE_ADMIN') %}Administrateur{% else %}Compte connecté{% endif %}</small>
+                    <strong>{{ 'layout.workspace'|trans }}</strong>
+                    <small>{% if is_granted('ROLE_ADMIN') %}{{ 'layout.administrator'|trans }}{% else %}{{ 'layout.signed_in'|trans }}{% endif %}</small>
                 </div>
                 <form method="post" action="{{ path('app_logout') }}" class="logout-form">
                     <input type="hidden" name="_csrf_token" data-controller="csrf-protection" value="{{ csrf_token('logout') }}">
-                    <button type="submit" class="logout-button">Déconnexion</button>
+                    <button type="submit" class="logout-button">{{ 'layout.logout'|trans }}</button>
                 </form>
             </div>
         </aside>
 
         <main class="main-content">
             <header class="topbar">
-                <span>Mon espace d'apprentissage</span>
+                <span>{{ 'layout.learning_space'|trans }}</span>
                 <span class="topbar-icon">✦</span>
             </header>
 

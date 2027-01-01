@@ -1,9 +1,9 @@
 <?php
 
-namespace App\Tests\AI\CourseGeneration;
+namespace App\Tests\AI\LessonGeneration;
 
-use App\AI\CourseGeneration\CourseGenerationException;
-use App\AI\CourseGeneration\GeminiContentGenerator;
+use App\AI\ContentGenerationException;
+use App\AI\GeminiContentGenerator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpClient\Exception\TransportException;
@@ -15,14 +15,14 @@ final class GeminiContentGeneratorTest extends TestCase
     public function testBuildsGeminiGenerateContentRequestWithStructuredJsonOutput(): void
     {
         $request = null;
-        $generatedJson = '{"course":{},"lessons":[]}';
+        $generatedJson = '{"lesson":{}}';
         $httpClient = new MockHttpClient(static function (string $method, string $url, array $options) use (&$request, $generatedJson): MockResponse {
             $request = [$method, $url, $options];
 
             return new MockResponse(self::responseBody($generatedJson));
         });
 
-        $result = $this->apiClient($httpClient)->generate('Strict course rules', '{"subject":"Anglais","theme":"Past tense"}');
+        $result = $this->apiClient($httpClient)->generate('Strict lesson rules', '{"subject":"Anglais","theme":"Past tense","level":"beginner"}');
 
         self::assertSame($generatedJson, $result);
         self::assertIsArray($request);
@@ -35,8 +35,8 @@ final class GeminiContentGeneratorTest extends TestCase
         self::assertSame(['trace_content' => false], $request[2]['extra']);
 
         $payload = json_decode($request[2]['body'], true, 512, JSON_THROW_ON_ERROR);
-        self::assertSame('Strict course rules', $payload['systemInstruction']['parts'][0]['text']);
-        self::assertSame('{"subject":"Anglais","theme":"Past tense"}', $payload['contents'][0]['parts'][0]['text']);
+        self::assertSame('Strict lesson rules', $payload['systemInstruction']['parts'][0]['text']);
+        self::assertSame('{"subject":"Anglais","theme":"Past tense","level":"beginner"}', $payload['contents'][0]['parts'][0]['text']);
         self::assertSame('application/json', $payload['generationConfig']['responseMimeType']);
         self::assertArrayNotHasKey('responseJsonSchema', $payload['generationConfig']);
         self::assertSame(1, $payload['generationConfig']['candidateCount']);
@@ -50,7 +50,7 @@ final class GeminiContentGeneratorTest extends TestCase
         try {
             (new GeminiContentGenerator($httpClient, '', 'test-model'))->generate('rules', 'input');
             self::fail('Expected missing API key to be rejected.');
-        } catch (CourseGenerationException $exception) {
+        } catch (ContentGenerationException $exception) {
             self::assertStringContainsString('GEMINI_API_KEY', $exception->getMessage());
         }
 
@@ -64,7 +64,7 @@ final class GeminiContentGeneratorTest extends TestCase
         try {
             (new GeminiContentGenerator($httpClient, 'test-api-key', ''))->generate('rules', 'input');
             self::fail('Expected missing model to be rejected.');
-        } catch (CourseGenerationException $exception) {
+        } catch (ContentGenerationException $exception) {
             self::assertStringContainsString('GEMINI_MODEL', $exception->getMessage());
         }
 
@@ -79,10 +79,10 @@ final class GeminiContentGeneratorTest extends TestCase
         try {
             $this->apiClient($httpClient)->generate('rules', 'input');
             self::fail('Expected HTTP error to be reported.');
-        } catch (CourseGenerationException $exception) {
+        } catch (ContentGenerationException $exception) {
             self::assertStringContainsString($expectedMessage, $exception->getMessage());
             self::assertStringNotContainsString('secret provider diagnostics', $exception->getMessage());
-            self::assertSame(CourseGenerationException::CATEGORY_GEMINI_HTTP, $exception->category);
+            self::assertSame(ContentGenerationException::CATEGORY_GEMINI_HTTP, $exception->category);
             self::assertSame($statusCode, $exception->httpStatus);
             self::assertNull($exception->providerErrorStatus);
             self::assertNull($exception->providerErrorCode);
@@ -105,7 +105,7 @@ final class GeminiContentGeneratorTest extends TestCase
         try {
             $this->apiClient($httpClient)->generate('rules', 'input');
             self::fail('Expected HTTP error to be reported.');
-        } catch (CourseGenerationException $exception) {
+        } catch (ContentGenerationException $exception) {
             self::assertSame(400, $exception->httpStatus);
             self::assertSame('INVALID_ARGUMENT', $exception->providerErrorStatus);
             self::assertSame(400, $exception->providerErrorCode);
@@ -127,7 +127,7 @@ final class GeminiContentGeneratorTest extends TestCase
         try {
             $this->apiClient($httpClient)->generate('rules', 'input');
             self::fail('Expected HTTP error to be reported.');
-        } catch (CourseGenerationException $exception) {
+        } catch (ContentGenerationException $exception) {
             self::assertSame(400, $exception->httpStatus);
             self::assertNull($exception->providerErrorStatus);
             self::assertNull($exception->providerErrorCode);
@@ -152,10 +152,10 @@ final class GeminiContentGeneratorTest extends TestCase
         try {
             $this->apiClient($httpClient)->generate('rules', 'input');
             self::fail('Expected transport error to be reported.');
-        } catch (CourseGenerationException $exception) {
+        } catch (ContentGenerationException $exception) {
             self::assertStringContainsString('Impossible de joindre', $exception->getMessage());
             self::assertStringNotContainsString('private timeout diagnostic', $exception->getMessage());
-            self::assertSame(CourseGenerationException::CATEGORY_HTTP_TRANSPORT, $exception->category);
+            self::assertSame(ContentGenerationException::CATEGORY_HTTP_TRANSPORT, $exception->category);
             self::assertInstanceOf(TransportException::class, $exception->getPrevious());
         }
     }
@@ -167,9 +167,9 @@ final class GeminiContentGeneratorTest extends TestCase
         try {
             $this->apiClient($httpClient)->generate('rules', 'input');
             self::fail('Expected malformed provider envelope to be rejected.');
-        } catch (CourseGenerationException $exception) {
+        } catch (ContentGenerationException $exception) {
             self::assertStringContainsString('réponse malformée', $exception->getMessage());
-            self::assertSame(CourseGenerationException::CATEGORY_JSON_DECODING, $exception->category);
+            self::assertSame(ContentGenerationException::CATEGORY_JSON_DECODING, $exception->category);
             self::assertInstanceOf(\JsonException::class, $exception->getPrevious());
         }
     }
@@ -187,7 +187,7 @@ final class GeminiContentGeneratorTest extends TestCase
                 $client = new MockHttpClient(new MockResponse(json_encode($response, JSON_THROW_ON_ERROR)));
                 $this->apiClient($client)->generate('rules', 'input');
                 self::fail('Expected incomplete response to be rejected.');
-            } catch (CourseGenerationException) {
+            } catch (ContentGenerationException) {
                 self::addToAssertionCount(1);
             }
         }
@@ -198,7 +198,7 @@ final class GeminiContentGeneratorTest extends TestCase
         $response = ['candidates' => [['finishReason' => 'SAFETY', 'content' => ['parts' => []]]]];
         $client = new MockHttpClient(new MockResponse(json_encode($response, JSON_THROW_ON_ERROR)));
 
-        $this->expectException(CourseGenerationException::class);
+        $this->expectException(ContentGenerationException::class);
         $this->expectExceptionMessage('refusé');
 
         $this->apiClient($client)->generate('rules', 'input');
@@ -208,7 +208,7 @@ final class GeminiContentGeneratorTest extends TestCase
     {
         $httpClient = new MockHttpClient(new MockResponse(str_repeat('x', 2_565_537)));
 
-        $this->expectException(CourseGenerationException::class);
+        $this->expectException(ContentGenerationException::class);
         $this->expectExceptionMessage('taille maximale');
 
         $this->apiClient($httpClient)->generate('rules', 'input');

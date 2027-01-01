@@ -1,0 +1,18 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'admin.generate_exercise'|trans }} - Manabi{% endblock %}
+
+{% block body %}
+    <div class="lesson-page">
+        <header class="lesson-header">
+            <span class="subject-domain">{{ 'navigation.administration'|trans }}</span>
+            <h1>{{ 'admin.generate_exercise'|trans }}</h1>
+        </header>
+
+        <section class="lesson-section">
+            <h2>{{ 'admin.exercise_unavailable_title'|trans }}</h2>
+            <p>{{ 'admin.exercise_unavailable'|trans }}</p>
+            <p>{{ 'admin.exercise_todo'|trans }}</p>
+        </section>
+    </div>
+{% endblock %}

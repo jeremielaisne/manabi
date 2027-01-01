@@ -7,7 +7,7 @@
     <div class="lesson-page">
 
         <div class="lesson-breadcrumb">
-            <a href="{{ path('app_dashboard') }}">Accueil</a>
+            <a href="{{ path('app_dashboard') }}">{{ 'navigation.home'|trans }}</a>
             <span>›</span>
             <a href="{{ path('app_learning_space_lessons', {slug: course.subject.slug}) }}">
                 {{ course.subject.name }}
@@ -19,34 +19,34 @@
         <div class="lesson-header">
             <span class="subject-domain">{{ course.subject.name }}</span>
             <h1>{{ lesson.title }}</h1>
-            <p>Leçon {{ lesson.position }} · {{ course.title }}</p>
+            <p>{{ 'lesson.number'|trans({'%position%': lesson.position}) }} · {{ course.title }}</p>
         </div>
 
         <div class="lesson-sections">
             {% if lesson.introduction %}
                 <section class="lesson-section lesson-introduction">
-                    <h2>🎯 Introduction</h2>
+                    <h2>{{ 'lesson.section_introduction'|trans }}</h2>
                     <div>{{ lesson.introduction|nl2br }}</div>
                 </section>
             {% endif %}
 
             {% if lesson.content %}
                 <section class="lesson-section">
-                    <h2>📖 Le cours</h2>
+                    <h2>{{ 'lesson.section_content'|trans }}</h2>
                     <div>{{ lesson.content|nl2br }}</div>
                 </section>
             {% endif %}
 
             {% if lesson.examples %}
                 <section class="lesson-section lesson-examples">
-                    <h2>💡 Exemples</h2>
+                    <h2>{{ 'lesson.section_examples'|trans }}</h2>
                     <div>{{ lesson.examples|nl2br }}</div>
                 </section>
             {% endif %}
 
             {% if lesson.summary %}
                 <section class="lesson-section lesson-summary">
-                    <h2>📝 À retenir</h2>
+                    <h2>{{ 'lesson.section_summary'|trans }}</h2>
                     <div>{{ lesson.summary|nl2br }}</div>
                 </section>
             {% endif %}
@@ -54,20 +54,15 @@
             <section class="lesson-section lesson-exercises">
                 <div class="exercises-header">
                     <div>
-                        <h2>🧠 Exercices</h2>
-                        <p>Teste tes connaissances avec ces exercices.</p>
+                        <h2>{{ 'lesson.section_exercises'|trans }}</h2>
+                        <p>{{ 'lesson.exercises_introduction'|trans }}</p>
                     </div>
-
-                    <a href="{{ path('app_exercise_new', {lesson: lesson.id}) }}"
-                    class="card-action">
-                        + Ajouter un exercice
-                    </a>
                 </div>
 
                 {% if exercises is not empty %}
                     <div class="exercises-list">
                         {% for exercise in exercises %}
-                            <a href="{{ path('app_exercise_show', {id: exercise.id}) }}"
+                            <a href="{{ path('app_exercise_show', {subjectSlug: course.subject.slug, id: exercise.id}) }}"
                             class="exercise-link">
                                 <div>
                                     <strong>{{ exercise.title }}</strong>
@@ -78,20 +73,20 @@
                         {% endfor %}
                     </div>
                 {% else %}
-                    <p>Aucun exercice pour le moment.</p>
+                    <p>{{ 'lesson.no_exercises'|trans }}</p>
                 {% endif %}
             </section>
 
             {% if not lesson.introduction and not lesson.content and not lesson.examples and not lesson.summary %}
-                <p>Cette leçon ne contient pas encore de contenu.</p>
+                <p>{{ 'lesson.empty_content'|trans }}</p>
             {% endif %}
 
         </div>
         <div class="lesson-navigation">
             {% if previousLesson %}
-                <a href="{{ path('app_lesson_show', {id: previousLesson.id}) }}"
+                <a href="{{ path('app_lesson_show', {subjectSlug: course.subject.slug, id: previousLesson.id}) }}"
                    class="lesson-nav-link">
-                    ← Leçon précédente
+                    {{ 'lesson.previous'|trans }}
                     <strong>{{ previousLesson.title }}</strong>
                 </a>
             {% else %}
@@ -99,15 +94,15 @@
             {% endif %}
 
             {% if nextLesson %}
-                <a href="{{ path('app_lesson_show', {id: nextLesson.id}) }}"
+                <a href="{{ path('app_lesson_show', {subjectSlug: course.subject.slug, id: nextLesson.id}) }}"
                    class="lesson-nav-link lesson-nav-next">
-                    Leçon suivante →
+                    {{ 'lesson.next'|trans }}
                     <strong>{{ nextLesson.title }}</strong>
                 </a>
             {% else %}
                 <a href="{{ path('app_learning_space_lessons', {slug: course.subject.slug}) }}"
                    class="lesson-nav-link lesson-nav-next">
-                    Retour aux leçons →
+                    {{ 'lesson.back_to_lessons'|trans }}
                     <strong>{{ course.subject.name }}</strong>
                 </a>
             {% endif %}

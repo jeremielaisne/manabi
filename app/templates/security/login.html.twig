@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Connexion - Manabi</title>
+    <title>{{ 'authentication.title'|trans }}</title>
     <link rel="stylesheet" href="{{ asset('styles/app.css') }}">
     {% block javascripts %}
         {% block importmap %}{{ importmap('app') }}{% endblock %}
@@ -16,22 +16,22 @@
             <span>manabi</span>
         </a>
 
-        <h1>Connexion</h1>
-        <p class="login-intro">Connecte-toi pour retrouver ton espace d’apprentissage.</p>
+        <h1>{{ 'authentication.heading'|trans }}</h1>
+        <p class="login-intro">{{ 'authentication.introduction'|trans }}</p>
 
         {% if has_error %}
-            <div class="login-error" role="alert">Identifiant ou mot de passe incorrect.</div>
+            <div class="login-error" role="alert">{{ 'authentication.invalid_credentials'|trans }}</div>
         {% endif %}
 
         <form method="post" action="{{ path('app_login') }}" class="login-form">
-            <label for="username">Identifiant</label>
+            <label for="username">{{ 'authentication.username'|trans }}</label>
             <input id="username" type="text" name="_username" value="{{ last_username }}" autocomplete="username" required autofocus>
 
-            <label for="password">Mot de passe</label>
+            <label for="password">{{ 'authentication.password'|trans }}</label>
             <input id="password" type="password" name="_password" autocomplete="current-password" required>
 
             <input type="hidden" name="_csrf_token" data-controller="csrf-protection" value="{{ csrf_token('authenticate') }}">
-            <button type="submit" class="btn btn-primary login-submit">Se connecter</button>
+            <button type="submit" class="btn btn-primary login-submit">{{ 'authentication.submit'|trans }}</button>
         </form>
     </main>
 </body>

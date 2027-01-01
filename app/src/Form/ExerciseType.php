@@ -16,26 +16,37 @@ class ExerciseType extends AbstractType
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         $builder
-            ->add('title')
-            ->add('type')
+            ->add('title', null, [
+                'label' => 'exercise.title',
+            ])
+            ->add('type', null, [
+                'label' => 'exercise.type',
+            ])
             ->add('instruction', null, [
+                'label' => 'exercise.instruction',
                 'required' => false,
             ])
             ->add('question', null, [
+                'label' => 'exercise.question',
                 'required' => false,
             ])
             ->add('choices', TextareaType::class, [
+                'label' => 'exercise.choices',
                 'required' => false,
-                'invalid_message' => 'Saisissez un tableau JSON ou un objet JSON valide.',
+                'invalid_message' => 'exercise.invalid_json',
             ])
             ->add('correctAnswer', TextareaType::class, [
+                'label' => 'exercise.correct_answer',
                 'required' => false,
-                'invalid_message' => 'Saisissez un tableau JSON ou un objet JSON valide.',
+                'invalid_message' => 'exercise.invalid_json',
             ])
             ->add('explanation', null, [
+                'label' => 'exercise.explanation',
                 'required' => false,
             ])
-            ->add('position', IntegerType::class)
+            ->add('position', IntegerType::class, [
+                'label' => 'exercise.position',
+            ])
         ;
 
         $builder->get('choices')->addModelTransformer(
