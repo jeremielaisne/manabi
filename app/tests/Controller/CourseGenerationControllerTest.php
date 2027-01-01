@@ -13,6 +13,7 @@ use Doctrine\ORM\Tools\SchemaTool;
 use Monolog\Handler\TestHandler;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
@@ -22,6 +23,8 @@ final class CourseGenerationControllerTest extends WebTestCase
     private const TEST_PASSWORD = 'test-password-only-for-course-generation';
 
     private KernelBrowser $client;
+
+    private int $providerRequestCount = 0;
 
     /**
      * @var array<string, array{server_exists: bool, server: mixed, env_exists: bool, env: mixed, process: string|false}>
@@ -126,35 +129,21 @@ final class CourseGenerationControllerTest extends WebTestCase
 
     public function testValidParametersRenderCoursePreviewWithoutSavingACourse(): void
     {
-        $subject = $this->subjectId();
-        $this->installGeneratedResponse();
-        $this->loginAsAdministrator();
-        $crawler = $this->client->request('GET', '/admin/course-generation');
-        $form = $crawler->selectButton('Générer le cours')->form([
-            'course_generation_parameters[subject]' => (string) $subject,
-            'course_generation_parameters[theme]' => 'Le prétérit',
-            'course_generation_parameters[level]' => 'beginner',
-            'course_generation_parameters[lessonCount]' => '5',
-            'course_generation_parameters[exercisesPerLesson]' => '3',
-        ]);
-
-        $crawler = $this->client->submit($form);
+        $crawler = $this->generateCoursePreview();
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('h1', 'Prévisualisation du cours');
-        self::assertSelectorTextContains('.course-preview-title', 'Cours généré');
-        self::assertSelectorTextContains('.course-preview-description', 'Description du cours.');
+        self::assertSelectorTextContains('h1', 'Modifier le cours généré');
         self::assertSelectorTextContains('[role="status"]', 'Le cours et son contenu ne sont pas enregistrés');
         self::assertCount(5, $crawler->filter('.course-preview-lesson'));
         self::assertCount(15, $crawler->filter('.course-preview-exercise'));
-        self::assertSelectorTextContains('.course-preview-introduction', 'Aucune introduction.');
-        self::assertSelectorTextContains('.course-preview-content', 'Contenu de la leçon.');
-        self::assertSelectorTextContains('.course-preview-examples', 'Aucun exemple.');
-        self::assertSelectorTextContains('.course-preview-summary', 'Résumé de la leçon.');
-        self::assertSelectorTextContains('.course-preview-exercise-question', 'Question for lesson 1?');
-        self::assertSelectorTextContains('.course-preview-choices', 'answer-1');
-        self::assertSelectorTextContains('.course-preview-correct-answer', 'Bonne réponse');
-        self::assertSelectorTextContains('.course-preview-exercise-explanation', 'Explication pédagogique.');
+        self::assertSame('Cours généré', $crawler->filter('input[name="generated_course_edit[title]"]')->attr('value'));
+        self::assertSame('Description du cours.', $crawler->filter('textarea[name="generated_course_edit[description]"]')->text());
+        self::assertSame('Leçon 1', $crawler->filter('input[name="generated_course_edit[lessons][0][title]"]')->attr('value'));
+        self::assertSame('Contenu de la leçon.', $crawler->filter('textarea[name="generated_course_edit[lessons][0][content]"]')->text());
+        self::assertSame('Question for lesson 1?', $crawler->filter('input[name="generated_course_edit[lessons][0][exercises][0][question]"]')->attr('value'));
+        self::assertSame('answer-1', $crawler->filter('input[name="generated_course_edit[lessons][0][exercises][0][choices][0]"]')->attr('value'));
+        self::assertSame('answer-1', $crawler->filter('input[name="generated_course_edit[lessons][0][exercises][0][correctAnswer]"]')->attr('value'));
+        self::assertSame(1, $this->providerRequestCount);
         self::assertSame(0, static::getContainer()->get(EntityManagerInterface::class)->getRepository(Course::class)->count([]));
 
         $this->client->click($crawler->selectLink('Retour au formulaire de génération')->link());
@@ -163,6 +152,72 @@ final class CourseGenerationControllerTest extends WebTestCase
         self::assertSelectorExists('form[name="course_generation_parameters"]');
         self::assertSelectorNotExists('.course-preview');
         self::assertSame(0, static::getContainer()->get(EntityManagerInterface::class)->getRepository(Course::class)->count([]));
+    }
+
+    public function testEditsAreRetainedInTheServerSideDraftWithoutCallingGeminiAgain(): void
+    {
+        $crawler = $this->generateCoursePreview();
+        $form = $crawler->selectButton('Mettre à jour la prévisualisation')->form();
+        $form['generated_course_edit[title]'] = 'Cours modifié';
+        $form['generated_course_edit[description]'] = 'Description modifiée.';
+        $form['generated_course_edit[lessons][0][title]'] = 'Leçon modifiée';
+        $form['generated_course_edit[lessons][0][introduction]'] = 'Introduction modifiée.';
+        $form['generated_course_edit[lessons][0][content]'] = 'Contenu modifié.';
+        $form['generated_course_edit[lessons][0][examples]'] = 'Exemples modifiés.';
+        $form['generated_course_edit[lessons][0][summary]'] = 'Résumé modifié.';
+        $form['generated_course_edit[lessons][0][exercises][0][title]'] = 'Exercice modifié';
+        $form['generated_course_edit[lessons][0][exercises][0][instruction]'] = 'Consigne modifiée.';
+        $form['generated_course_edit[lessons][0][exercises][0][question]'] = 'Question modifiée ?';
+        $form['generated_course_edit[lessons][0][exercises][0][choices][0]'] = 'Réponse modifiée';
+        $form['generated_course_edit[lessons][0][exercises][0][correctAnswer]'] = 'Réponse modifiée';
+        $form['generated_course_edit[lessons][0][exercises][0][explanation]'] = 'Explication modifiée.';
+
+        $this->client->submit($form);
+
+        self::assertResponseRedirects('/admin/course-generation/preview');
+        $crawler = $this->client->followRedirect();
+        self::assertSame('Cours modifié', $crawler->filter('input[name="generated_course_edit[title]"]')->attr('value'));
+        self::assertSame('Description modifiée.', $crawler->filter('textarea[name="generated_course_edit[description]"]')->text());
+        self::assertSame('Leçon modifiée', $crawler->filter('input[name="generated_course_edit[lessons][0][title]"]')->attr('value'));
+        self::assertSame('Introduction modifiée.', $crawler->filter('textarea[name="generated_course_edit[lessons][0][introduction]"]')->text());
+        self::assertSame('Contenu modifié.', $crawler->filter('textarea[name="generated_course_edit[lessons][0][content]"]')->text());
+        self::assertSame('Exemples modifiés.', $crawler->filter('textarea[name="generated_course_edit[lessons][0][examples]"]')->text());
+        self::assertSame('Résumé modifié.', $crawler->filter('textarea[name="generated_course_edit[lessons][0][summary]"]')->text());
+        self::assertSame('Exercice modifié', $crawler->filter('input[name="generated_course_edit[lessons][0][exercises][0][title]"]')->attr('value'));
+        self::assertSame('Consigne modifiée.', $crawler->filter('input[name="generated_course_edit[lessons][0][exercises][0][instruction]"]')->attr('value'));
+        self::assertSame('Question modifiée ?', $crawler->filter('input[name="generated_course_edit[lessons][0][exercises][0][question]"]')->attr('value'));
+        self::assertSame('Réponse modifiée', $crawler->filter('input[name="generated_course_edit[lessons][0][exercises][0][choices][0]"]')->attr('value'));
+        self::assertSame('Réponse modifiée', $crawler->filter('input[name="generated_course_edit[lessons][0][exercises][0][correctAnswer]"]')->attr('value'));
+        self::assertSame('Explication modifiée.', $crawler->filter('input[name="generated_course_edit[lessons][0][exercises][0][explanation]"]')->attr('value'));
+        self::assertSame(1, $this->providerRequestCount);
+        self::assertSame(0, static::getContainer()->get(EntityManagerInterface::class)->getRepository(Course::class)->count([]));
+
+        $draft = $this->client->getRequest()->getSession()->get('course_generation.preview');
+        self::assertIsArray($draft);
+        self::assertSame('Cours modifié', $draft['data']['course']['title']);
+        self::assertSame('Réponse modifiée', $draft['data']['lessons'][0]['exercises'][0]['correctAnswer'][0]);
+        array_walk_recursive($draft['data'], static function (mixed $value): void {
+            self::assertFalse(is_object($value), 'The session draft must not contain entity objects.');
+        });
+    }
+
+    public function testInvalidEditedContentIsRejectedWithoutReplacingTheDraft(): void
+    {
+        $crawler = $this->generateCoursePreview();
+        $form = $crawler->selectButton('Mettre à jour la prévisualisation')->form();
+        $form['generated_course_edit[title]'] = 'Titre qui ne doit pas être conservé';
+        $form['generated_course_edit[lessons][0][exercises][0][choices][1]'] = 'answer-1';
+
+        $this->client->submit($form);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('.course-generation-edit-form ul', 'ne peut pas contenir de doublon');
+        self::assertSame(1, $this->providerRequestCount);
+        self::assertSame(0, static::getContainer()->get(EntityManagerInterface::class)->getRepository(Course::class)->count([]));
+
+        $draft = $this->client->getRequest()->getSession()->get('course_generation.preview');
+        self::assertIsArray($draft);
+        self::assertSame('Cours généré', $draft['data']['course']['title']);
     }
 
     public function testGenerationFailureIsLoggedWithSafeContextAndGenericUserMessage(): void
@@ -307,6 +362,7 @@ final class CourseGenerationControllerTest extends WebTestCase
 
     private function installGeneratedText(string $generatedText): void
     {
+        $this->providerRequestCount = 0;
         $responseBody = json_encode([
             'candidates' => [[
                 'finishReason' => 'STOP',
@@ -320,7 +376,11 @@ final class CourseGenerationControllerTest extends WebTestCase
         static::getContainer()->set(
             GeminiContentGenerator::class,
             new GeminiContentGenerator(
-                new MockHttpClient(new MockResponse($responseBody)),
+                new MockHttpClient(function () use ($responseBody): MockResponse {
+                    ++$this->providerRequestCount;
+
+                    return new MockResponse($responseBody);
+                }),
                 'test-api-key',
                 'test-model'
             )
@@ -359,6 +419,26 @@ final class CourseGenerationControllerTest extends WebTestCase
         ]));
 
         self::assertResponseRedirects('/');
+    }
+
+    private function generateCoursePreview(): Crawler
+    {
+        $this->installGeneratedResponse();
+        $this->loginAsAdministrator();
+        $crawler = $this->client->request('GET', '/admin/course-generation');
+        $form = $crawler->selectButton('Générer le cours')->form([
+            'course_generation_parameters[subject]' => (string) $this->subjectId(),
+            'course_generation_parameters[theme]' => 'Le prétérit',
+            'course_generation_parameters[level]' => 'beginner',
+            'course_generation_parameters[lessonCount]' => '5',
+            'course_generation_parameters[exercisesPerLesson]' => '3',
+        ]);
+
+        $this->client->submit($form);
+
+        self::assertResponseRedirects('/admin/course-generation/preview');
+
+        return $this->client->followRedirect();
     }
 
     private function createSubject(EntityManagerInterface $entityManager, string $name, string $slug): Subject

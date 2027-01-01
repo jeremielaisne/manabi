@@ -6,7 +6,7 @@ Manabi is a personal learning platform designed to centralize language and music
 
 The application provides a structured learning environment where educational content is organized into learning domains, subjects, courses, lessons, and exercises.
 
-The long-term goal is to make Artificial Intelligence (AI) central to content generation, pedagogical support, and progressively personalized learning. Local course-generation foundations and a first Google Gemini API integration are implemented, including an in-memory preview; editing and persistence of generated content remain future work.
+The long-term goal is to make Artificial Intelligence (AI) central to content generation, pedagogical support, and progressively personalized learning. Local course-generation foundations and a first Google Gemini API integration are implemented, including a session-backed editable preview; persistence of generated content remains future work.
 
 The application is built with Symfony and follows a simple, maintainable architecture.
 
@@ -171,7 +171,7 @@ They are used to create and edit educational content.
 
 ### Application logic
 
-There is no general `Service/` layer in the current source tree. AI course-generation logic is grouped under `src/AI/CourseGeneration/`: `GenerationParameters` describes request parameters, `GenerationContract` centralizes provider-neutral contract limits and static data types, and `GeminiContentGenerator` performs server-side HTTP communication. `CourseGenerationService` builds the prompt and validates provider output with `GeneratedCourseJsonValidator`, which returns normalized data. After successful validation, the authenticated controller calls `GeneratedCourseFactory` to build a `Course → Lesson → Exercise` object graph in memory and renders its preview. The graph is not persisted and is lost when the request ends.
+There is no general `Service/` layer in the current source tree. AI course-generation logic is grouped under `src/AI/CourseGeneration/`: `GenerationParameters` describes request parameters, `GenerationContract` centralizes provider-neutral contract limits and static data types, and `GeminiContentGenerator` performs server-side HTTP communication. `CourseGenerationService` builds the prompt and validates provider output with `GeneratedCourseJsonValidator`, which returns normalized data. After successful validation, the authenticated controller stores the normalized data and generation parameters in the session, then calls `GeneratedCourseFactory` on each preview request to build a `Course → Lesson → Exercise` object graph in memory. The edit form revalidates the submitted content before updating the session draft. The entities are never stored in the session or persisted to the database.
 
 ## 6. Frontend Architecture
 
@@ -192,9 +192,9 @@ The frontend is progressively enhanced with JavaScript where interactive behavio
 
 The first AI increment has local foundations and a Google Gemini `generateContent` integration for generating content for an existing subject. `GenerationParameters`, `GenerationContract`, `GeneratedCourseJsonValidator`, `GeneratedCourseFactory`, `GeminiContentGenerator`, and `CourseGenerationService` are implemented under `src/AI/CourseGeneration/`, with corresponding PHPUnit tests under `tests/AI/CourseGeneration/`. Gemini is asked to return `application/json`; the application does not send a JSON Schema to the provider. The local validator remains the authoritative contract check.
 
-The authenticated `/admin/course-generation` form calls the service after parameter validation. `CourseGenerationService` depends directly on `GeminiContentGenerator`, which uses the configured model and server-side API key. After local JSON validation, the controller uses `GeneratedCourseFactory` and renders a preview of the in-memory entities. No entity is persisted, and the preview result is not retained across requests. No real API call has yet been verified with a valid user key.
+The authenticated `/admin/course-generation` form calls the service after parameter validation. `CourseGenerationService` depends directly on `GeminiContentGenerator`, which uses the configured model and server-side API key. After local JSON validation, the controller stores plain generated data in the session and redirects to an editable preview. The preview route reconstructs the entities in memory; submitted edits are validated locally before the session draft is replaced. No entity is persisted or stored in the session. No real API call has yet been verified with a valid user key.
 
-The remaining flow is editing the preview and persisting it only after explicit administrator approval. Provider-specific HTTP concerns remain outside entities, and all provider output is validated locally. No new Doctrine entity is needed for this first course-generation flow.
+The remaining flow is persisting the edited preview only after explicit administrator approval. Provider-specific HTTP concerns remain outside entities, and all provider output and user edits are validated locally. No new Doctrine entity is needed for this first course-generation flow.
 
 The longer-term direction includes an AI tutor, learning-result analysis, identification of difficulties, and personalized revision. Those capabilities are not implemented and should be introduced incrementally when their workflows are defined.
 

@@ -34,7 +34,8 @@
 }
 
 .generation-form input:not([type="hidden"]),
-.generation-form select {
+.generation-form select,
+.generation-form textarea {
     width: 100%;
     min-height: 46px;
     padding: 11px 13px;
@@ -45,8 +46,14 @@
     font: inherit;
 }
 
+.generation-form textarea {
+    min-height: 110px;
+    resize: vertical;
+}
+
 .generation-form input:focus,
-.generation-form select:focus {
+.generation-form select:focus,
+.generation-form textarea:focus {
     outline: 2px solid var(--primary-light);
     border-color: var(--primary);
 }
@@ -127,6 +134,10 @@
     margin: 0;
 }
 
+.course-preview-lesson > h2 {
+    margin: 0 0 18px;
+}
+
 .course-preview-exercise {
     margin-top: 14px;
     padding: 16px;
@@ -140,8 +151,12 @@
 
 .course-preview-choices {
     display: grid;
-    gap: 6px;
-    padding-left: 22px;
+    gap: 12px;
+    margin: 18px 0;
+}
+
+.course-preview-choices > div {
+    min-width: 0;
 }
 
 .course-preview-correct-answer {

@@ -16,29 +16,20 @@
 <body>
     <div class="app-layout">
         <aside class="sidebar">
-            <a href="{{ path('app_dashboard') }}" class="brand">
+            <a href="{{ path('app_dashboard') }}" class="brand" aria-label="Accueil Manabi">
                 <span class="brand-icon">学</span>
                 <span>manabi</span>
             </a>
 
-            <div class="sidebar-section">
-                <span class="sidebar-label">ESPACE PERSONNEL</span>
-                <a href="{{ path('app_dashboard') }}" class="nav-link">
-                    <span>🏠</span> Accueil
-                </a>
-                <a href="{{ path('app_subject_index') }}" class="nav-link">
-                    <span>📚</span> Mes matières
-                </a>
-                <a href="{{ path('app_course_generation') }}" class="nav-link">
-                    <span>✨</span> Préparer un cours
-                </a>
-            </div>
+            {% include 'partials/_main_navigation.html.twig' with {
+                currentPath: app.request.pathinfo
+            } %}
 
             <div class="sidebar-footer">
                 <span class="avatar">J</span>
                 <div>
                     <strong>Mon espace</strong>
-                    <small>Administrateur</small>
+                    <small>{% if is_granted('ROLE_ADMIN') %}Administrateur{% else %}Compte connecté{% endif %}</small>
                 </div>
                 <form method="post" action="{{ path('app_logout') }}" class="logout-form">
                     <input type="hidden" name="_csrf_token" data-controller="csrf-protection" value="{{ csrf_token('logout') }}">

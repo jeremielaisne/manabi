@@ -6,6 +6,7 @@
     position: fixed;
     inset: 0 auto 0 0;
     width: 250px;
+    overflow-y: auto;
     background: var(--surface);
     border-right: 1px solid var(--border);
     padding: 32px 22px;
@@ -19,7 +20,7 @@
     gap: 12px;
     font-size: 23px;
     font-weight: 750;
-    margin-bottom: 65px;
+    margin-bottom: 38px;
 }
 
 .brand-icon {
@@ -41,6 +42,16 @@
     margin: 0 0 15px 10px;
 }
 
+.sidebar-navigation {
+    display: flex;
+    flex-direction: column;
+    gap: 26px;
+}
+
+.sidebar-section {
+    min-width: 0;
+}
+
 .nav-link {
     display: flex;
     gap: 12px;
@@ -49,6 +60,11 @@
     border-radius: 10px;
     color: #656477;
     font-size: 14px;
+}
+
+.nav-link span {
+    flex: 0 0 20px;
+    text-align: center;
 }
 
 .nav-link.active {

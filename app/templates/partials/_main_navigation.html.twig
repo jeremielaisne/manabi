@@ -1,0 +1,36 @@
+{% if is_granted('ROLE_ADMIN') %}
+    <nav class="sidebar-navigation" aria-label="Navigation principale">
+        <section class="sidebar-section" aria-labelledby="pedagogical-content-label">
+            <span class="sidebar-label" id="pedagogical-content-label">CONTENUS PÉDAGOGIQUES</span>
+            <a href="{{ path('app_subject_index') }}"
+               class="nav-link{% if currentPath starts with '/subject' %} active{% endif %}"
+               {% if currentPath starts with '/subject' %}aria-current="page"{% endif %}>
+                <span aria-hidden="true">📚</span> Matières
+            </a>
+            <a href="{{ path('app_course_index') }}"
+               class="nav-link{% if currentPath starts with '/course' %} active{% endif %}"
+               {% if currentPath starts with '/course' %}aria-current="page"{% endif %}>
+                <span aria-hidden="true">🗂️</span> Cours
+            </a>
+            <a href="{{ path('app_lesson_index') }}"
+               class="nav-link{% if currentPath starts with '/lesson' %} active{% endif %}"
+               {% if currentPath starts with '/lesson' %}aria-current="page"{% endif %}>
+                <span aria-hidden="true">📖</span> Leçons
+            </a>
+            <a href="{{ path('app_exercise_index') }}"
+               class="nav-link{% if currentPath starts with '/exercise' %} active{% endif %}"
+               {% if currentPath starts with '/exercise' %}aria-current="page"{% endif %}>
+                <span aria-hidden="true">✅</span> Exercices
+            </a>
+        </section>
+
+        <section class="sidebar-section" aria-labelledby="pedagogical-management-label">
+            <span class="sidebar-label" id="pedagogical-management-label">GESTION PÉDAGOGIQUE</span>
+            <a href="{{ path('app_course_generation') }}"
+               class="nav-link{% if currentPath starts with '/admin/course-generation' %} active{% endif %}"
+               {% if currentPath starts with '/admin/course-generation' %}aria-current="page"{% endif %}>
+                <span aria-hidden="true">✨</span> Générer un cours avec l’IA
+            </a>
+        </section>
+    </nav>
+{% endif %}

@@ -82,9 +82,19 @@ final class AuthenticationTest extends WebTestCase
 
     public function testAnonymousVisitorIsRedirectedToLogin(): void
     {
-        $this->client->request('GET', '/');
+        foreach ([
+            '/',
+            '/subject',
+            '/course',
+            '/lesson',
+            '/exercise',
+            '/admin/course-generation',
+            '/admin/course-generation/preview',
+        ] as $path) {
+            $this->client->request('GET', $path);
 
-        self::assertResponseRedirects('/login');
+            self::assertResponseRedirects('/login');
+        }
     }
 
     public function testValidCredentialsAuthenticateTheAdministrator(): void
@@ -195,12 +205,22 @@ final class AuthenticationTest extends WebTestCase
 
         $this->submitLogin(self::TEST_USERNAME, self::TEST_PASSWORD);
 
+        $this->client->request('GET', '/');
+
+        self::assertSelectorExists('nav[aria-label="Navigation principale"]');
+        self::assertSelectorExists('nav a[href="/subject"]');
+        self::assertSelectorExists('nav a[href="/course"]');
+        self::assertSelectorExists('nav a[href="/lesson"]');
+        self::assertSelectorExists('nav a[href="/exercise"]');
+        self::assertSelectorExists('nav a[href="/admin/course-generation"]');
+
         $crudPaths = [
             '/',
             '/subject', '/subject/new', '/subject/'.$subject->getId(), '/subject/'.$subject->getId().'/edit',
             '/course', '/course/new', '/course/'.$course->getId(), '/course/'.$course->getId().'/edit',
             '/lesson', '/lesson/new', '/lesson/'.$lesson->getId(), '/lesson/'.$lesson->getId().'/edit',
             '/exercise', '/exercise/new?lesson='.$lesson->getId(), '/exercise/'.$exercise->getId(), '/exercise/'.$exercise->getId().'/edit',
+            '/admin/course-generation',
         ];
 
         foreach ($crudPaths as $path) {
