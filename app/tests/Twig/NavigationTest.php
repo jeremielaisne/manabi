@@ -53,6 +53,17 @@ final class NavigationTest extends TestCase
         self::assertStringContainsString('aria-current="page"', $navigation);
     }
 
+    public function testTurboDriveIsDisabledInTheStimulusControllerConfiguration(): void
+    {
+        $configuration = json_decode(
+            file_get_contents(dirname(__DIR__, 2).'/assets/controllers.json'),
+            true,
+            flags: JSON_THROW_ON_ERROR
+        );
+
+        self::assertFalse($configuration['controllers']['@symfony/ux-turbo']['turbo-core']['enabled']);
+    }
+
     private function twig(AuthorizationCheckerInterface $authorizationChecker): Environment
     {
         $twig = new Environment(new FilesystemLoader(dirname(__DIR__, 2).'/templates'));
