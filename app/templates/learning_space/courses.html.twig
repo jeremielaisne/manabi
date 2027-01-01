@@ -1,0 +1,45 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Mes cours — {{ subject_name }} — Manabi{% endblock %}
+
+{% block body %}
+    <section class="subject-header">
+        <a href="{{ path('app_dashboard') }}" class="back-link">← Retour à l'accueil</a>
+
+        <div class="subject-intro">
+            <span class="subject-main-icon" aria-hidden="true">📚</span>
+            <div>
+                <span class="subject-domain">{{ subject ? subject.learningDomain.name : 'Autre' }}</span>
+                <h1>{{ subject_name }}</h1>
+                <p>Retrouve ici les cours de cet espace d’apprentissage.</p>
+            </div>
+        </div>
+    </section>
+
+    <nav class="learning-space-navigation" aria-label="Rubriques {{ subject_name }}">
+        <a href="{{ path('app_learning_space_courses', {slug: subject_slug}) }}"
+           class="active"
+           aria-current="page">
+            Mes cours
+        </a>
+    </nav>
+
+    <section class="learning-card" aria-labelledby="learning-space-courses-title">
+        <h2 id="learning-space-courses-title">Mes cours</h2>
+
+        {% if subject is null %}
+            <p>Cette matière n’est pas encore configurée. Ses cours apparaîtront ici une fois ajoutée.</p>
+        {% elseif courses is not empty %}
+            <div class="courses-list">
+                {% for course in courses %}
+                    <a href="{{ path('app_course_show', {id: course.id}) }}" class="course-link">
+                        {{ course.title }}
+                        <span aria-hidden="true">→</span>
+                    </a>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p>Aucun cours pour le moment.</p>
+        {% endif %}
+    </section>
+{% endblock %}

@@ -20,7 +20,7 @@ The field names in the entity tables below are PHP property names. Database colu
 
 ### 2.1 LearningDomain
 
-Represents a major learning category, such as Languages or Music.
+Represents a major learning category, such as Languages, Music, or Games.
 
 | Entity property | Doctrine type | Database nullable | Database default / generation | Description |
 |---|---|---|---|---|
@@ -36,7 +36,7 @@ Represents a major learning category, such as Languages or Music.
 
 ### 2.2 Subject
 
-Represents a specific learning discipline, such as English, Japanese, Solfège, or Music Theory.
+Represents a specific learning discipline, such as English, Japanese, Chess, Solfège, or Music Theory.
 
 | Entity property | Doctrine type | Database nullable | Database default / generation | Description |
 |---|---|---|---|---|

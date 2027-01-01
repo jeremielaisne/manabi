@@ -54,6 +54,26 @@ class AppFixtures extends Fixture
         $musicTheory->setLearningDomain($music);
         $musicTheory->setIsActive(true);
 
+        $chess = $manager->getRepository(Subject::class)->findOneBy(['slug' => 'echecs']);
+        if (!$chess instanceof Subject) {
+            $games = $manager->getRepository(LearningDomain::class)->findOneBy(['slug' => 'jeux']);
+            if (!$games instanceof LearningDomain) {
+                $games = (new LearningDomain())
+                    ->setName('Jeux')
+                    ->setSlug('jeux')
+                    ->setDescription('Apprentissage des jeux de stratégie.');
+                $manager->persist($games);
+            }
+
+            $chess = (new Subject())
+                ->setName('Échecs')
+                ->setSlug('echecs')
+                ->setDescription('Apprentissage du jeu d’échecs.')
+                ->setIsActive(true);
+            $chess->setLearningDomain($games);
+            $manager->persist($chess);
+        }
+
         $manager->persist($english);
         $manager->persist($japanese);
         $manager->persist($musicTheory);
