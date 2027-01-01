@@ -50,6 +50,7 @@ final class LearningSpaceControllerTest extends WebTestCase
             'japonais' => ['Japonais', 'Langues', 'langues'],
             'echecs' => ['Échecs', 'Jeux', 'jeux'],
             'solfege' => ['Solfège', 'Musique', 'musique'],
+            'theorie-musicale' => ['Théorie musicale', 'Musique', 'musique'],
         ] as $slug => [$subjectName, $domainName, $domainSlug]) {
             if (!isset($domains[$domainSlug])) {
                 $domains[$domainSlug] = (new LearningDomain())->setName($domainName)->setSlug($domainSlug);
@@ -88,6 +89,11 @@ final class LearningSpaceControllerTest extends WebTestCase
             'solfege' => [
                 ['Lecture musicale', 'solfege-lecture', 1, [
                     ['Lire les notes', 'lecture-notes', 1],
+                ]],
+            ],
+            'theorie-musicale' => [
+                ['Théorie musicale', 'theorie-musicale-cours', 1, [
+                    ['Les bases musicales', 'bases-musicales', 1],
                 ]],
             ],
         ];
@@ -158,10 +164,10 @@ final class LearningSpaceControllerTest extends WebTestCase
         $this->loginAsAdministrator();
 
         $expected = [
-            'anglais' => ['Anglais', ['Le présent simple', 'Le présent continu', 'Le prétérit'], ['Grammaire', 'Conjugaison']],
-            'japonais' => ['Japonais', ['Les hiragana'], ['Bases du japonais']],
-            'echecs' => ['Échecs', ['Développer ses pièces'], ['Ouvertures']],
-            'solfege' => ['Solfège', ['Lire les notes'], ['Lecture musicale']],
+            'english' => ['Anglais', ['Le présent simple', 'Le présent continu', 'Le prétérit'], ['Grammaire', 'Conjugaison']],
+            'japanese' => ['Japonais', ['Les hiragana'], ['Bases du japonais']],
+            'chess' => ['Échecs', ['Développer ses pièces'], ['Ouvertures']],
+            'music-theory' => ['Solfège', ['Lire les notes'], ['Lecture musicale']],
         ];
 
         foreach ($expected as $slug => [$subjectName, $lessonTitles, $categoryTitles]) {
@@ -176,6 +182,13 @@ final class LearningSpaceControllerTest extends WebTestCase
                 '/courses/'.$slug,
                 $crawler->filter('.sidebar-subcategories a[aria-current="page"]')->attr('href')
             );
+
+            $lessonUrl = $crawler->filter('.lesson-category-list a')->first()->attr('href');
+            self::assertIsString($lessonUrl);
+            self::assertStringStartsWith('/'.$slug.'/lesson/', $lessonUrl);
+            $this->client->request('GET', $lessonUrl);
+            self::assertResponseIsSuccessful();
+            self::assertSelectorTextContains('h1', $lessonTitles[0]);
 
             $pageText = $crawler->filter('.learning-space-lessons')->text();
             foreach ($lessonTitles as $lessonTitle) {
@@ -199,7 +212,7 @@ final class LearningSpaceControllerTest extends WebTestCase
     public function testLessonAndExerciseNavigationAndAnswerCheckingStillWork(): void
     {
         $this->loginAsAdministrator();
-        $crawler = $this->client->request('GET', '/courses/anglais');
+        $crawler = $this->client->request('GET', '/courses/english');
 
         $crawler = $this->client->click($crawler->filter('.lesson-category-list a')->first()->link());
         self::assertResponseIsSuccessful();
@@ -213,7 +226,7 @@ final class LearningSpaceControllerTest extends WebTestCase
         $checkUrl = $interaction->attr('data-exercise-check-url-value');
         $csrfToken = $interaction->attr('data-exercise-csrf-token-value');
         self::assertNotNull($checkUrl);
-        self::assertStringStartsWith('/anglais/exercise/', $checkUrl);
+        self::assertStringStartsWith('/english/exercise/', $checkUrl);
         self::assertNotNull($csrfToken);
         self::assertCount(0, $crawler->filter('a[href^="/exercises/new"]'));
 
@@ -239,29 +252,95 @@ final class LearningSpaceControllerTest extends WebTestCase
         self::assertNotNull($lesson->getId());
         self::assertNotNull($exercise->getId());
 
-        $this->client->request('GET', '/japonais/lesson/'.$lesson->getId());
+        $this->client->request('GET', '/japanese/lesson/'.$lesson->getId());
         self::assertResponseStatusCodeSame(404);
 
-        $this->client->request('GET', '/japonais/exercise/'.$exercise->getId());
+        $this->client->request('GET', '/japanese/exercise/'.$exercise->getId());
         self::assertResponseStatusCodeSame(404);
 
-        $this->client->request('GET', '/japonais/lesson/'.$lesson->getId().'/edit');
+        $this->client->request('GET', '/japanese/lesson/'.$lesson->getId().'/edit');
         self::assertResponseStatusCodeSame(404);
 
-        $this->client->request('GET', '/japonais/exercise/'.$exercise->getId().'/edit');
+        $this->client->request('GET', '/japanese/exercise/'.$exercise->getId().'/edit');
         self::assertResponseStatusCodeSame(404);
 
-        $this->client->request('POST', '/japonais/lesson/'.$lesson->getId());
+        $this->client->request('POST', '/japanese/lesson/'.$lesson->getId());
         self::assertResponseStatusCodeSame(404);
 
-        $this->client->request('POST', '/japonais/exercise/'.$exercise->getId());
+        $this->client->request('POST', '/japanese/exercise/'.$exercise->getId());
         self::assertResponseStatusCodeSame(404);
 
-        $this->client->jsonRequest('POST', '/japonais/exercise/'.$exercise->getId().'/check', [
+        $this->client->jsonRequest('POST', '/japanese/exercise/'.$exercise->getId().'/check', [
             'answer' => 'speaks',
             '_token' => 'unused',
         ]);
         self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testOldFrenchSubjectSlugsAreNotAcceptedInUrls(): void
+    {
+        $this->loginAsAdministrator();
+
+        foreach (['anglais', 'japonais', 'echecs', 'solfege'] as $oldSlug) {
+            $this->client->request('GET', '/courses/'.$oldSlug);
+            self::assertResponseStatusCodeSame(404);
+        }
+
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        $lesson = $entityManager->getRepository(Lesson::class)->findOneBy(['slug' => 'present-simple']);
+        $exercise = $entityManager->getRepository(Exercise::class)->findOneBy(['title' => 'Choisir la bonne forme']);
+        self::assertInstanceOf(Lesson::class, $lesson);
+        self::assertInstanceOf(Exercise::class, $exercise);
+        $this->client->request('GET', '/anglais/lesson/'.$lesson->getId());
+        self::assertResponseStatusCodeSame(404);
+        $this->client->request('GET', '/anglais/exercise/'.$exercise->getId());
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testExerciseRoutesUseTheMappedEnglishSlugForEverySubject(): void
+    {
+        $this->loginAsAdministrator();
+
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        foreach ([
+            'english' => 'anglais',
+            'japanese' => 'japonais',
+            'chess' => 'echecs',
+            'music-theory' => 'solfege',
+        ] as $urlSlug => $databaseSlug) {
+            $subject = $entityManager->getRepository(Subject::class)->findOneBy(['slug' => $databaseSlug]);
+            self::assertInstanceOf(Subject::class, $subject);
+            $course = $entityManager->getRepository(Course::class)->findOneBy(['subject' => $subject]);
+            self::assertInstanceOf(Course::class, $course);
+            $lesson = $entityManager->getRepository(Lesson::class)->findOneBy(['course' => $course]);
+            self::assertInstanceOf(Lesson::class, $lesson);
+
+            $exercise = (new Exercise())
+                ->setTitle('Route test')
+                ->setType('multiple_choice')
+                ->setPosition(10)
+                ->setChoices(['A', 'B'])
+                ->setCorrectAnswer(['A']);
+            $exercise->setLesson($lesson);
+            $entityManager->persist($exercise);
+            $entityManager->flush();
+            self::assertNotNull($exercise->getId());
+
+            $this->client->request('GET', '/'.$urlSlug.'/exercise/'.$exercise->getId());
+            self::assertResponseIsSuccessful();
+            self::assertSelectorTextContains('h1', 'Route test');
+        }
+    }
+
+    public function testDistinctMusicTheorySubjectHasItsOwnEnglishUrl(): void
+    {
+        $this->loginAsAdministrator();
+
+        $crawler = $this->client->request('GET', '/courses/musical-theory');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('h1', 'Théorie musicale');
+        self::assertStringContainsString('/musical-theory/lesson/', $crawler->filter('.lesson-category-list a')->attr('href'));
     }
 
     public function testOldSubjectAndCourseDetailRoutesAreNoLongerAvailableForGet(): void
@@ -308,7 +387,7 @@ final class LearningSpaceControllerTest extends WebTestCase
         $entityManager->flush();
 
         $this->loginAsAdministrator();
-        $crawler = $this->client->request('GET', '/courses/echecs');
+        $crawler = $this->client->request('GET', '/courses/chess');
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('h1', 'Échecs');

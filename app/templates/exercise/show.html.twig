@@ -8,11 +8,11 @@
         <div class="lesson-breadcrumb">
             <a href="{{ path('app_dashboard') }}">{{ 'navigation.home'|trans }}</a>
             <span>›</span>
-            <a href="{{ path('app_learning_space_lessons', {slug: exercise.lesson.course.subject.slug}) }}">
-                {{ exercise.lesson.course.subject.name }}
+            <a href="{{ path('app_learning_space_lessons', {slug: subject_route_slug}) }}">
+                {{ subject_name }}
             </a>
             <span>›</span>
-            <a href="{{ path('app_lesson_show', {subjectSlug: exercise.lesson.course.subject.slug, id: exercise.lesson.id}) }}">
+            <a href="{{ path('app_lesson_show', {subjectSlug: subject_route_slug, id: exercise.lesson.id}) }}">
                 {{ exercise.lesson.title }}
             </a>
         </div>
@@ -29,7 +29,7 @@
             {% if exercise.choices is not empty %}
                 <div class="exercise-interaction"
                     data-controller="exercise"
-                    data-exercise-check-url-value="{{ path('app_exercise_check', {subjectSlug: exercise.lesson.course.subject.slug, id: exercise.id}) }}"
+                    data-exercise-check-url-value="{{ path('app_exercise_check', {subjectSlug: subject_route_slug, id: exercise.id}) }}"
                     data-exercise-csrf-token-value="{{ csrf_token('exercise-check' ~ exercise.id) }}"
                     data-exercise-select-answer-message-value="{{ 'exercise.feedback.select_answer'|trans }}"
                     data-exercise-request-error-message-value="{{ 'exercise.feedback.request_error'|trans }}"
@@ -54,7 +54,7 @@
             {% endif %}
         </section>
 
-        <a href="{{ path('app_lesson_show', {subjectSlug: exercise.lesson.course.subject.slug, id: exercise.lesson.id}) }}"
+        <a href="{{ path('app_lesson_show', {subjectSlug: subject_route_slug, id: exercise.lesson.id}) }}"
            class="back-link">
             {{ 'exercise.back_to_lesson'|trans }}
         </a>

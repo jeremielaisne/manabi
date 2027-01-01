@@ -1,0 +1,6 @@
+<form method="post" action="{{ path('app_locale_switch') }}" class="locale-switch" aria-label="{{ 'locale.label'|trans }}">
+    <input type="hidden" name="_token" value="{{ csrf_token('locale-switch') }}">
+    <input type="hidden" name="return_to" value="{{ returnTo }}">
+    <button type="submit" name="locale" value="fr" aria-pressed="{{ app.request.locale == 'fr' ? 'true' : 'false' }}">FR</button>
+    <button type="submit" name="locale" value="en" aria-pressed="{{ app.request.locale == 'en' ? 'true' : 'false' }}">EN</button>
+</form>

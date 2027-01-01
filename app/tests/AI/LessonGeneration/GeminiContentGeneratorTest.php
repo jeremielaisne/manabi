@@ -2,6 +2,7 @@
 
 namespace App\Tests\AI\LessonGeneration;
 
+use App\AI\ContentGenerationErrorCategory;
 use App\AI\ContentGenerationException;
 use App\AI\GeminiContentGenerator;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -9,6 +10,8 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpClient\Exception\TransportException;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
+use Symfony\Component\Translation\Loader\YamlFileLoader;
+use Symfony\Component\Translation\Translator;
 
 final class GeminiContentGeneratorTest extends TestCase
 {
@@ -48,10 +51,27 @@ final class GeminiContentGeneratorTest extends TestCase
         $httpClient = new MockHttpClient(new MockResponse(self::responseBody('{}')));
 
         try {
-            (new GeminiContentGenerator($httpClient, '', 'test-model'))->generate('rules', 'input');
+            (new GeminiContentGenerator($httpClient, '', 'test-model', self::translator()))->generate('rules', 'input');
             self::fail('Expected missing API key to be rejected.');
         } catch (ContentGenerationException $exception) {
             self::assertStringContainsString('GEMINI_API_KEY', $exception->getMessage());
+        }
+
+        self::assertSame(0, $httpClient->getRequestsCount());
+    }
+
+    public function testConfigurationErrorsUseTheActiveTranslation(): void
+    {
+        $httpClient = new MockHttpClient(new MockResponse(self::responseBody('{}')));
+
+        try {
+            (new GeminiContentGenerator($httpClient, '', 'test-model', self::translator('en')))->generate('rules', 'input');
+            self::fail('Expected missing API key to be rejected.');
+        } catch (ContentGenerationException $exception) {
+            self::assertSame(
+                'AI generation is not configured. Set GEMINI_API_KEY in your local configuration.',
+                $exception->getMessage()
+            );
         }
 
         self::assertSame(0, $httpClient->getRequestsCount());
@@ -62,7 +82,7 @@ final class GeminiContentGeneratorTest extends TestCase
         $httpClient = new MockHttpClient(new MockResponse(self::responseBody('{}')));
 
         try {
-            (new GeminiContentGenerator($httpClient, 'test-api-key', ''))->generate('rules', 'input');
+            (new GeminiContentGenerator($httpClient, 'test-api-key', '', self::translator()))->generate('rules', 'input');
             self::fail('Expected missing model to be rejected.');
         } catch (ContentGenerationException $exception) {
             self::assertStringContainsString('GEMINI_MODEL', $exception->getMessage());
@@ -82,7 +102,7 @@ final class GeminiContentGeneratorTest extends TestCase
         } catch (ContentGenerationException $exception) {
             self::assertStringContainsString($expectedMessage, $exception->getMessage());
             self::assertStringNotContainsString('secret provider diagnostics', $exception->getMessage());
-            self::assertSame(ContentGenerationException::CATEGORY_GEMINI_HTTP, $exception->category);
+            self::assertSame(ContentGenerationErrorCategory::GeminiHttp, $exception->category);
             self::assertSame($statusCode, $exception->httpStatus);
             self::assertNull($exception->providerErrorStatus);
             self::assertNull($exception->providerErrorCode);
@@ -155,7 +175,7 @@ final class GeminiContentGeneratorTest extends TestCase
         } catch (ContentGenerationException $exception) {
             self::assertStringContainsString('Impossible de joindre', $exception->getMessage());
             self::assertStringNotContainsString('private timeout diagnostic', $exception->getMessage());
-            self::assertSame(ContentGenerationException::CATEGORY_HTTP_TRANSPORT, $exception->category);
+            self::assertSame(ContentGenerationErrorCategory::HttpTransport, $exception->category);
             self::assertInstanceOf(TransportException::class, $exception->getPrevious());
         }
     }
@@ -169,7 +189,7 @@ final class GeminiContentGeneratorTest extends TestCase
             self::fail('Expected malformed provider envelope to be rejected.');
         } catch (ContentGenerationException $exception) {
             self::assertStringContainsString('réponse malformée', $exception->getMessage());
-            self::assertSame(ContentGenerationException::CATEGORY_JSON_DECODING, $exception->category);
+            self::assertSame(ContentGenerationErrorCategory::JsonDecoding, $exception->category);
             self::assertInstanceOf(\JsonException::class, $exception->getPrevious());
         }
     }
@@ -216,7 +236,17 @@ final class GeminiContentGeneratorTest extends TestCase
 
     private function apiClient(MockHttpClient $httpClient): GeminiContentGenerator
     {
-        return new GeminiContentGenerator($httpClient, 'test-api-key', 'test-model');
+        return new GeminiContentGenerator($httpClient, 'test-api-key', 'test-model', self::translator());
+    }
+
+    private static function translator(string $locale = 'fr'): Translator
+    {
+        $translator = new Translator($locale);
+        $translator->addLoader('yaml', new YamlFileLoader());
+        $translator->addResource('yaml', dirname(__DIR__, 3).'/translations/messages.fr.yaml', 'fr', 'messages');
+        $translator->addResource('yaml', dirname(__DIR__, 3).'/translations/messages.en.yaml', 'en', 'messages');
+
+        return $translator;
     }
 
     private static function responseBody(string $generatedJson): string

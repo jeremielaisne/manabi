@@ -7,7 +7,7 @@
         <a href="{{ path('app_dashboard') }}" class="back-link">{{ 'learning_space.back_home'|trans }}</a>
 
         <header class="lesson-header">
-            <span class="subject-domain">{{ subject ? subject.learningDomain.name : 'learning_space.other_domain'|trans }}</span>
+            <span class="subject-domain">{{ subject_domain_name }}</span>
             <h1>{{ subject_name }}</h1>
             <p>{{ 'learning_space.categorized_lessons'|trans }}</p>
         </header>
@@ -22,7 +22,7 @@
                         <ol class="lesson-category-list">
                             {% for lesson in category.lessons %}
                                 <li>
-                                    <a href="{{ path('app_lesson_show', {subjectSlug: subject.slug, id: lesson.id}) }}">
+                                    <a href="{{ path('app_lesson_show', {subjectSlug: subject_route_slug, id: lesson.id}) }}">
                                         {{ 'lesson.number'|trans({'%position%': lesson.position}) }} : {{ lesson.title }}
                                     </a>
                                 </li>

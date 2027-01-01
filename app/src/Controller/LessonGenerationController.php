@@ -2,14 +2,17 @@
 
 namespace App\Controller;
 
+use App\AI\ContentGenerationErrorCategory;
 use App\AI\ContentGenerationException;
 use App\AI\LessonGeneration\GeneratedLessonFactory;
 use App\AI\LessonGeneration\GeneratedLessonJsonValidator;
+use App\AI\LessonGeneration\GenerationLevel;
 use App\AI\LessonGeneration\LessonGenerationContract;
 use App\AI\LessonGeneration\LessonGenerationParameters;
 use App\AI\LessonGeneration\LessonGenerationService;
 use App\Entity\Course;
 use App\Entity\Subject;
+use App\Enum\SubjectUrlSlug;
 use App\Form\GeneratedLessonEditType;
 use App\Form\LessonGenerationParametersType;
 use App\Repository\CourseRepository;
@@ -53,14 +56,14 @@ final class LessonGenerationController extends AbstractController
                 $request->getSession()->set(self::PREVIEW_DRAFT_KEY, [
                     'subject_id' => $subjectId,
                     'theme' => $parameters->theme,
-                    'level' => $parameters->level,
+                    'level' => $parameters->level?->value,
                     'data' => $generatedData,
                 ]);
 
                 return $this->redirectToRoute('app_lesson_generation_preview');
             } catch (ContentGenerationException $exception) {
                 $context = [
-                    'category' => $exception->category,
+                    'category' => $exception->category->value,
                     'exception_class' => $exception::class,
                 ];
                 if (null !== $exception->httpStatus) {
@@ -86,7 +89,7 @@ final class LessonGenerationController extends AbstractController
                 $generationError = $translator->trans('lesson_generation.error.generic', domain: 'messages');
             } catch (\Throwable $exception) {
                 $logger->error('La génération de leçon a échoué de manière inattendue.', [
-                    'category' => ContentGenerationException::CATEGORY_UNEXPECTED,
+                    'category' => ContentGenerationErrorCategory::Unexpected->value,
                     'exception_class' => $exception::class,
                 ]);
                 $generationError = $translator->trans('lesson_generation.error.generic', domain: 'messages');
@@ -121,12 +124,17 @@ final class LessonGenerationController extends AbstractController
             return $this->discardPreviewDraft($request, $translator);
         }
 
+        $level = GenerationLevel::tryFrom($draft['level']);
+        if (null === $level) {
+            return $this->discardPreviewDraft($request, $translator);
+        }
+
         $subject = $subjectRepository->find($draft['subject_id']);
         if (!$subject instanceof Subject) {
             return $this->discardPreviewDraft($request, $translator);
         }
 
-        $parameters = new LessonGenerationParameters($subject, $draft['theme'], $draft['level']);
+        $parameters = new LessonGenerationParameters($subject, $draft['theme'], $level);
         if (count($validator->validate($parameters)) > 0) {
             return $this->discardPreviewDraft($request, $translator);
         }
@@ -178,8 +186,13 @@ final class LessonGenerationController extends AbstractController
                             $request->getSession()->remove(self::PREVIEW_DRAFT_KEY);
                             $this->addFlash('success', $translator->trans('lesson_generation.saved', domain: 'messages'));
 
+                            $subjectUrlSlug = SubjectUrlSlug::fromDatabaseSlug($subject->getSlug());
+                            if (null === $subjectUrlSlug) {
+                                return $this->redirectToRoute('app_lesson_index', [], Response::HTTP_SEE_OTHER);
+                            }
+
                             return $this->redirectToRoute('app_lesson_show', [
-                                'subjectSlug' => $subject->getSlug(),
+                                'subjectSlug' => $subjectUrlSlug->value,
                                 'id' => $lesson->getId(),
                             ], Response::HTTP_SEE_OTHER);
                         }
@@ -207,8 +220,13 @@ final class LessonGenerationController extends AbstractController
             }
         }
 
+        $subjectUrlSlug = SubjectUrlSlug::fromDatabaseSlug($subject->getSlug());
+
         return $this->render('lesson_generation/preview.html.twig', [
             'subject' => $subject,
+            'subject_name' => null !== $subjectUrlSlug
+                ? $translator->trans($subjectUrlSlug->translationKey(), domain: 'messages')
+                : $subject->getName(),
             'courses' => $courses,
             'form' => $editForm,
         ], new Response(status: $statusCode));

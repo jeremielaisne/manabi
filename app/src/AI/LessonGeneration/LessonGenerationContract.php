@@ -13,8 +13,6 @@ namespace App\AI\LessonGeneration;
  */
 final class LessonGenerationContract
 {
-    public const LEVELS = ['beginner', 'intermediate', 'advanced'];
-
     public const MAX_THEME_LENGTH = 500;
     public const MAX_LESSON_TITLE_LENGTH = 150;
     public const MAX_LESSON_INTRODUCTION_LENGTH = 3_000;

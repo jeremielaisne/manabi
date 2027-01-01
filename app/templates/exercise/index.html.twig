@@ -33,8 +33,10 @@
                 <td>{{ exercise.explanation }}</td>
                 <td>{{ exercise.position }}</td>
                 <td>
-                    <a href="{{ path('app_exercise_show', {'subjectSlug': exercise.lesson.course.subject.slug, 'id': exercise.id}) }}">{{ 'exercise.show'|trans }}</a>
-                    <a href="{{ path('app_exercise_edit', {'subjectSlug': exercise.lesson.course.subject.slug, 'id': exercise.id}) }}">{{ 'exercise.edit'|trans }}</a>
+                    {% if subject_route_slugs[exercise.id] is defined %}
+                        <a href="{{ path('app_exercise_show', {'subjectSlug': subject_route_slugs[exercise.id], 'id': exercise.id}) }}">{{ 'exercise.show'|trans }}</a>
+                        <a href="{{ path('app_exercise_edit', {'subjectSlug': subject_route_slugs[exercise.id], 'id': exercise.id}) }}">{{ 'exercise.edit'|trans }}</a>
+                    {% endif %}
                 </td>
             </tr>
         {% else %}

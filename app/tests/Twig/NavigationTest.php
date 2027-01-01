@@ -23,7 +23,7 @@ final class NavigationTest extends TestCase
             ->willReturn(false);
 
         $navigation = $this->twig($authorizationChecker)->render('partials/_main_navigation.html.twig', [
-            'currentPath' => '/courses/japonais',
+            'currentPath' => '/courses/japanese',
         ]);
 
         self::assertStringContainsString('sidebar-navigation', $navigation);
@@ -37,10 +37,10 @@ final class NavigationTest extends TestCase
         self::assertStringContainsString('🇯🇵</span> Japonais', $navigation);
         self::assertStringContainsString('♞</span> Échecs', $navigation);
         self::assertStringContainsString('🎼</span> Solfège', $navigation);
-        self::assertStringContainsString('href="/courses/anglais"', $navigation);
-        self::assertStringContainsString('href="/courses/japonais"', $navigation);
-        self::assertStringContainsString('href="/courses/echecs"', $navigation);
-        self::assertStringContainsString('href="/courses/solfege"', $navigation);
+        self::assertStringContainsString('href="/courses/english"', $navigation);
+        self::assertStringContainsString('href="/courses/japanese"', $navigation);
+        self::assertStringContainsString('href="/courses/chess"', $navigation);
+        self::assertStringContainsString('href="/courses/music-theory"', $navigation);
         self::assertStringContainsString('aria-current="page"', $navigation);
         self::assertStringNotContainsString('ADMINISTRATION', $navigation);
         self::assertStringNotContainsString('/app_course_index', $navigation);

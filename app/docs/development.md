@@ -29,6 +29,8 @@ manabi/
     │   ├── Controller/
     │   ├── DataFixtures/
     │   ├── Entity/
+    │   ├── Enum/
+    │   ├── EventSubscriber/
     │   ├── Form/
     │   └── Repository/
     ├── templates/
@@ -90,6 +92,8 @@ The current domain hierarchy is `LearningDomain → Subject → Course → Lesso
 - **Repositories** in `app/src/Repository/` extend Doctrine's `ServiceEntityRepository`. They provide ordered queries for learning content; `CourseRepository` provides the subject's courses so lesson generation can reuse or select the correct parent.
 - **Twig templates** in `app/templates/` render pages and reusable form fragments. `base.html.twig` provides the shared layout.
 - **Stimulus controllers** in `app/assets/controllers/` implement the current browser interactions, including the exercise choice interaction.
+- **Enums** represent closed values such as generation levels, error categories, supported interface locales, and the English URL-to-database subject slug mapping.
+- **Locale session subscriber** restores the supported `fr` or `en` locale from the session without adding locale prefixes to technical URLs.
 - **Assets** are managed by Symfony AssetMapper from `app/assets/`.
 - **Fixtures** in `app/src/DataFixtures/` provide initial learning domains and subjects. Loading fixtures may purge existing data.
 - **Tests** are in `app/tests/`; PHPUnit is configured by `app/phpunit.dist.xml`.

@@ -2,6 +2,7 @@
 
 namespace App\Tests\AI\LessonGeneration;
 
+use App\AI\LessonGeneration\GenerationLevel;
 use App\AI\LessonGeneration\LessonGenerationContract;
 use App\AI\LessonGeneration\LessonGenerationParameters;
 use App\Entity\Subject;
@@ -17,7 +18,7 @@ final class LessonGenerationParametersTest extends TestCase
             ->enableAttributeMapping()
             ->getValidator();
 
-        foreach (LessonGenerationContract::LEVELS as $level) {
+        foreach (GenerationLevel::cases() as $level) {
             self::assertCount(0, $validator->validate(new LessonGenerationParameters(self::loadedSubject(), 'Le prétérit', $level)));
         }
     }
@@ -38,11 +39,11 @@ final class LessonGenerationParametersTest extends TestCase
 
     public static function invalidParameters(): iterable
     {
-        yield 'subject required' => [new LessonGenerationParameters(null, 'Theme', 'beginner'), 'subject'];
-        yield 'subject must be persisted' => [new LessonGenerationParameters(new Subject(), 'Theme', 'beginner'), 'subject'];
-        yield 'theme required' => [new LessonGenerationParameters(self::loadedSubject(), ' ', 'beginner'), 'theme'];
-        yield 'theme length bounded' => [new LessonGenerationParameters(self::loadedSubject(), str_repeat('x', LessonGenerationContract::MAX_THEME_LENGTH + 1), 'beginner'), 'theme'];
-        yield 'level supported' => [new LessonGenerationParameters(self::loadedSubject(), 'Theme', 'expert'), 'level'];
+        yield 'subject required' => [new LessonGenerationParameters(null, 'Theme', GenerationLevel::Beginner), 'subject'];
+        yield 'subject must be persisted' => [new LessonGenerationParameters(new Subject(), 'Theme', GenerationLevel::Beginner), 'subject'];
+        yield 'theme required' => [new LessonGenerationParameters(self::loadedSubject(), ' ', GenerationLevel::Beginner), 'theme'];
+        yield 'theme length bounded' => [new LessonGenerationParameters(self::loadedSubject(), str_repeat('x', LessonGenerationContract::MAX_THEME_LENGTH + 1), GenerationLevel::Beginner), 'theme'];
+        yield 'level required' => [new LessonGenerationParameters(self::loadedSubject(), 'Theme', null), 'level'];
     }
 
     private static function loadedSubject(): Subject

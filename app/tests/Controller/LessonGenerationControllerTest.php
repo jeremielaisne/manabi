@@ -14,6 +14,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class LessonGenerationControllerTest extends WebTestCase
 {
@@ -91,6 +92,9 @@ final class LessonGenerationControllerTest extends WebTestCase
         self::assertSelectorExists('select[name="lesson_generation_parameters[subject]"]');
         self::assertSelectorExists('input[name="lesson_generation_parameters[theme]"]');
         self::assertSelectorExists('select[name="lesson_generation_parameters[level]"]');
+        foreach (['beginner', 'intermediate', 'advanced'] as $level) {
+            self::assertSelectorExists(sprintf('select[name="lesson_generation_parameters[level]"] option[value="%s"]', $level));
+        }
         self::assertSelectorNotExists('[name*="lessonCount"]');
         self::assertSelectorNotExists('[name*="exercisesPerLesson"]');
         self::assertSelectorNotExists('[name*="exercise"]');
@@ -117,7 +121,7 @@ final class LessonGenerationControllerTest extends WebTestCase
         $form['generated_lesson_edit[content]'] = 'Contenu révisé.';
         $this->client->submit($form);
 
-        self::assertResponseRedirects('/anglais/lesson/1');
+        self::assertResponseRedirects('/english/lesson/1');
         $this->client->followRedirect();
         self::assertResponseIsSuccessful();
 
@@ -148,7 +152,7 @@ final class LessonGenerationControllerTest extends WebTestCase
         $preview = $this->client->followRedirect();
         $this->client->submit($preview->selectButton('Valider et enregistrer la leçon')->form());
 
-        self::assertResponseRedirects('/anglais/lesson/1');
+        self::assertResponseRedirects('/english/lesson/1');
         $course = $entityManager->getRepository(Course::class)->findOneBy(['subject' => $this->subject]);
         self::assertInstanceOf(Course::class, $course);
         self::assertSame('Leçons générées', $course->getTitle());
@@ -172,7 +176,7 @@ final class LessonGenerationControllerTest extends WebTestCase
         $form['generated_lesson_edit[course]'] = '2';
         $this->client->submit($form);
 
-        self::assertResponseRedirects('/anglais/lesson/1');
+        self::assertResponseRedirects('/english/lesson/1');
         $lesson = static::getContainer()->get(EntityManagerInterface::class)
             ->getRepository(Lesson::class)->findOneBy(['title' => 'Le présent simple']);
         self::assertInstanceOf(Lesson::class, $lesson);
@@ -258,7 +262,7 @@ final class LessonGenerationControllerTest extends WebTestCase
                 ++$this->providerRequestCount;
 
                 return new MockResponse($responseBody);
-            }), 'test-key', 'test-model')
+            }), 'test-key', 'test-model', static::getContainer()->get(TranslatorInterface::class))
         );
     }
 

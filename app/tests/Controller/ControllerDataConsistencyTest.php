@@ -98,7 +98,7 @@ class ControllerDataConsistencyTest extends TestCase
         $entityManager->expects(self::never())->method('flush');
 
         $lesson = new Lesson();
-        $lesson->setCourse((new Course())->setSubject((new Subject())->setSlug('english')));
+        $lesson->setCourse((new Course())->setSubject((new Subject())->setSlug('anglais')));
         $lesson->addExercise(new Exercise());
 
         $response = $controller->delete($request, 'english', $lesson, $entityManager, $this->translator());
@@ -169,7 +169,7 @@ class ControllerDataConsistencyTest extends TestCase
 
     private function exerciseForAnswerCheck(): Exercise
     {
-        $subject = (new Subject())->setSlug('english');
+        $subject = (new Subject())->setSlug('anglais');
         $course = (new Course())->setSubject($subject);
         $lesson = (new Lesson())->setCourse($course);
 

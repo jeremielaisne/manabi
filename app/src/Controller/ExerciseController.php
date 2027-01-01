@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\Entity\Exercise;
+use App\Enum\SubjectUrlSlug;
 use App\Form\ExerciseType;
 use App\Repository\ExerciseRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -18,18 +19,32 @@ final class ExerciseController extends AbstractController
     #[Route('/exercises', name: 'app_exercise_index', methods: ['GET'])]
     public function index(ExerciseRepository $exerciseRepository): Response
     {
+        $exercises = $exerciseRepository->findAllOrdered();
+        $subjectRouteSlugs = [];
+        foreach ($exercises as $exercise) {
+            $id = $exercise->getId();
+            $subjectUrlSlug = SubjectUrlSlug::fromDatabaseSlug($exercise->getLesson()?->getCourse()?->getSubject()?->getSlug());
+            if (null !== $id && null !== $subjectUrlSlug) {
+                $subjectRouteSlugs[$id] = $subjectUrlSlug->value;
+            }
+        }
+
         return $this->render('exercise/index.html.twig', [
-            'exercises' => $exerciseRepository->findAllOrdered(),
+            'exercises' => $exercises,
+            'subject_route_slugs' => $subjectRouteSlugs,
         ]);
     }
 
     #[Route('/{subjectSlug}/exercise/{id}', name: 'app_exercise_show', methods: ['GET'])]
-    public function show(string $subjectSlug, Exercise $exercise): Response
+    public function show(string $subjectSlug, Exercise $exercise, TranslatorInterface $translator): Response
     {
         $this->assertExerciseBelongsToSubject($exercise, $subjectSlug);
+        $subjectUrlSlug = SubjectUrlSlug::tryFrom($subjectSlug) ?? throw $this->createNotFoundException();
 
         return $this->render('exercise/show.html.twig', [
             'exercise' => $exercise,
+            'subject_route_slug' => $subjectUrlSlug->value,
+            'subject_name' => $translator->trans($subjectUrlSlug->translationKey(), domain: 'messages'),
         ]);
     }
 
@@ -88,6 +103,7 @@ final class ExerciseController extends AbstractController
         return $this->render('exercise/edit.html.twig', [
             'exercise' => $exercise,
             'form' => $form,
+            'subject_route_slug' => $subjectSlug,
         ]);
     }
 
@@ -116,7 +132,8 @@ final class ExerciseController extends AbstractController
         $course = $lesson?->getCourse();
         $subject = $course?->getSubject();
 
-        if (null === $lesson || null === $course || null === $subject || $subject->getSlug() !== $subjectSlug) {
+        $subjectUrlSlug = SubjectUrlSlug::tryFrom($subjectSlug);
+        if (null === $lesson || null === $course || null === $subject || null === $subjectUrlSlug || $subject->getSlug() !== $subjectUrlSlug->databaseSlug()) {
             throw $this->createNotFoundException();
         }
     }

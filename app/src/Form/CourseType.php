@@ -4,6 +4,7 @@ namespace App\Form;
 
 use App\Entity\Course;
 use App\Entity\Subject;
+use App\Enum\SubjectUrlSlug;
 use App\Repository\SubjectRepository;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
@@ -31,7 +32,8 @@ class CourseType extends AbstractType
             ])
             ->add('subject', EntityType::class, [
                 'class' => Subject::class,
-                'choice_label' => 'name',
+                'choice_label' => static fn (Subject $subject): string => SubjectUrlSlug::fromDatabaseSlug($subject->getSlug())?->translationKey() ?? $subject->getName() ?? '',
+                'choice_translation_domain' => 'messages',
                 'label' => 'course.subject',
                 'query_builder' => static fn (SubjectRepository $repository) => $repository->createQueryBuilder('subject')
                     ->orderBy('subject.name', 'ASC')

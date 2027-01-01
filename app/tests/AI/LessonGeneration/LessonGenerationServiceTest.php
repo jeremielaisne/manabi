@@ -2,16 +2,19 @@
 
 namespace App\Tests\AI\LessonGeneration;
 
+use App\AI\ContentGenerationErrorCategory;
 use App\AI\ContentGenerationException;
 use App\AI\GeminiContentGenerator;
 use App\AI\LessonGeneration\GeneratedLessonJsonValidator;
+use App\AI\LessonGeneration\GenerationLevel;
 use App\AI\LessonGeneration\LessonGenerationParameters;
 use App\AI\LessonGeneration\LessonGenerationService;
 use App\Entity\Subject;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
-use Symfony\Component\Translation\IdentityTranslator;
+use Symfony\Component\Translation\Loader\YamlFileLoader;
+use Symfony\Component\Translation\Translator;
 use Symfony\Component\Validator\Validation;
 
 final class LessonGenerationServiceTest extends TestCase
@@ -39,12 +42,13 @@ final class LessonGenerationServiceTest extends TestCase
             ], JSON_THROW_ON_ERROR));
         });
         $service = new LessonGenerationService(
-            new GeminiContentGenerator($client, 'test-key', 'test-model'),
-            new GeneratedLessonJsonValidator(new IdentityTranslator()),
-            Validation::createValidatorBuilder()->enableAttributeMapping()->getValidator()
+            new GeminiContentGenerator($client, 'test-key', 'test-model', self::translator()),
+            new GeneratedLessonJsonValidator(self::translator()),
+            Validation::createValidatorBuilder()->enableAttributeMapping()->getValidator(),
+            self::translator()
         );
 
-        $result = $service->generate(new LessonGenerationParameters(self::loadedSubject(), 'Le prétérit', 'beginner'));
+        $result = $service->generate(new LessonGenerationParameters(self::loadedSubject(), 'Le prétérit', GenerationLevel::Beginner));
 
         self::assertSame('Le prétérit', $result['lesson']['title']);
         self::assertSame(1, $client->getRequestsCount());
@@ -55,6 +59,9 @@ final class LessonGenerationServiceTest extends TestCase
         self::assertStringContainsString('"theme":"Le prétérit"', $input);
         self::assertStringContainsString('une seule leçon', $instructions);
         self::assertStringContainsString('N’ajoute aucun exercice, QCM', $instructions);
+        self::assertStringContainsString('maximum 150 caractères', $instructions);
+        self::assertStringContainsString('Le niveau demandé est « Débutant »', $instructions);
+        self::assertStringContainsString('rédige le contenu pédagogique en anglais', $instructions);
         self::assertStringNotContainsString('lesson_count', $input);
         self::assertStringNotContainsString('exercises_per_lesson', $input);
         self::assertArrayNotHasKey('exercises', $result['lesson']);
@@ -64,28 +71,82 @@ final class LessonGenerationServiceTest extends TestCase
     {
         $client = new MockHttpClient(new MockResponse('{}'));
         $service = new LessonGenerationService(
-            new GeminiContentGenerator($client, 'test-key', 'test-model'),
-            new GeneratedLessonJsonValidator(new IdentityTranslator()),
-            Validation::createValidatorBuilder()->enableAttributeMapping()->getValidator()
+            new GeminiContentGenerator($client, 'test-key', 'test-model', self::translator()),
+            new GeneratedLessonJsonValidator(self::translator()),
+            Validation::createValidatorBuilder()->enableAttributeMapping()->getValidator(),
+            self::translator()
         );
 
         try {
-            $service->generate(new LessonGenerationParameters(null, 'Theme', 'beginner'));
+            $service->generate(new LessonGenerationParameters(null, 'Theme', GenerationLevel::Beginner));
             self::fail('Invalid parameters should be rejected.');
         } catch (ContentGenerationException $exception) {
-            self::assertSame(ContentGenerationException::CATEGORY_PARAMETER_VALIDATION, $exception->category);
+            self::assertSame(ContentGenerationErrorCategory::ParameterValidation, $exception->category);
         }
 
         self::assertSame(0, $client->getRequestsCount());
     }
 
-    private static function loadedSubject(): Subject
+    public function testPromptUsesEnglishTranslationWithDynamicValues(): void
     {
-        return new class extends Subject {
-            public function __construct()
+        $translator = self::translator('en');
+        $instructions = null;
+        $generatedJson = json_encode([
+            'lesson' => [
+                'title' => 'Japanese basics',
+                'introduction' => null,
+                'content' => 'Lesson content.',
+                'examples' => null,
+                'summary' => 'Summary.',
+            ],
+        ], JSON_THROW_ON_ERROR);
+        $client = new MockHttpClient(static function (string $method, string $url, array $options) use (&$instructions, $generatedJson): MockResponse {
+            $payload = json_decode($options['body'], true, 512, JSON_THROW_ON_ERROR);
+            $instructions = $payload['systemInstruction']['parts'][0]['text'];
+
+            return new MockResponse(json_encode([
+                'candidates' => [[
+                    'finishReason' => 'STOP',
+                    'content' => ['parts' => [['text' => $generatedJson]]],
+                ]],
+            ], JSON_THROW_ON_ERROR));
+        });
+        $service = new LessonGenerationService(
+            new GeminiContentGenerator($client, 'test-key', 'test-model', $translator),
+            new GeneratedLessonJsonValidator($translator),
+            Validation::createValidatorBuilder()->enableAttributeMapping()->getValidator(),
+            $translator
+        );
+
+        $service->generate(new LessonGenerationParameters(
+            self::loadedSubject('Japonais', 'japonais'),
+            'Les hiragana',
+            GenerationLevel::Intermediate
+        ));
+
+        self::assertIsString($instructions);
+        self::assertStringContainsString('Create exactly one complete educational lesson', $instructions);
+        self::assertStringContainsString('at most 150 characters', $instructions);
+        self::assertStringContainsString('The requested level is "Intermediate"', $instructions);
+        self::assertStringContainsString('The subject is "Japonais"', $instructions);
+        self::assertStringContainsString('write the educational content in French', $instructions);
+        self::assertStringContainsString('Optional fields must always be present', $instructions);
+        self::assertStringContainsString('Do not add any exercise, multiple-choice question', $instructions);
+        self::assertStringContainsString('"examples" (a non-empty string or null', $instructions);
+        self::assertStringNotContainsString('%title_limit%', $instructions);
+        self::assertStringNotContainsString('%output_language%', $instructions);
+    }
+
+    private static function loadedSubject(string $name = 'Anglais', ?string $slug = null): Subject
+    {
+        return new class($name, $slug) extends Subject {
+            public function __construct(string $name, ?string $slug)
             {
                 parent::__construct();
-                $this->setName('Anglais');
+                $this->setName($name);
+                if (null !== $slug) {
+                    $this->setSlug($slug);
+                }
             }
 
             public function getId(): int
@@ -93,5 +154,15 @@ final class LessonGenerationServiceTest extends TestCase
                 return 1;
             }
         };
+    }
+
+    private static function translator(string $locale = 'fr'): Translator
+    {
+        $translator = new Translator($locale);
+        $translator->addLoader('yaml', new YamlFileLoader());
+        $translator->addResource('yaml', dirname(__DIR__, 3).'/translations/messages.fr.yaml', 'fr', 'messages');
+        $translator->addResource('yaml', dirname(__DIR__, 3).'/translations/messages.en.yaml', 'en', 'messages');
+
+        return $translator;
     }
 }

@@ -121,6 +121,63 @@ final class AuthenticationTest extends WebTestCase
         self::assertSelectorTextNotContains('[role="alert"]', self::TEST_USERNAME);
     }
 
+    public function testLocaleSwitchPersistsInSessionWithoutChangingTheCurrentUrl(): void
+    {
+        $crawler = $this->client->request('GET', '/login');
+        $csrfToken = $crawler->filter('form.locale-switch input[name="_token"]')->attr('value');
+        self::assertNotSame('', $csrfToken);
+
+        $this->client->request('POST', '/locale', [
+            '_token' => $csrfToken,
+            'locale' => 'en',
+            'return_to' => '/login',
+        ]);
+
+        self::assertResponseRedirects('/login');
+        $this->client->followRedirect();
+        self::assertSame('en', $this->client->getCrawler()->filter('html')->attr('lang'));
+        self::assertSelectorTextContains('h1', 'Sign in');
+
+        $this->submitLogin(self::TEST_USERNAME, self::TEST_PASSWORD);
+        self::assertResponseRedirects('/');
+        $this->client->followRedirect();
+        self::assertSame('en', $this->client->getCrawler()->filter('html')->attr('lang'));
+        self::assertSelectorTextContains('h1', 'Welcome to Manabi');
+
+        $crawler = $this->client->request('GET', '/admin/lesson-generation');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('h1', 'Configure the lesson');
+        self::assertSelectorTextContains('form[name="lesson_generation_parameters"]', 'Subject');
+        self::assertSelectorTextContains('form[name="lesson_generation_parameters"]', 'Level');
+        self::assertSelectorTextContains('form[name="lesson_generation_parameters"]', 'Generate the lesson');
+        $csrfToken = $crawler->filter('form.locale-switch input[name="_token"]')->attr('value');
+
+        $this->client->request('POST', '/locale', [
+            '_token' => $csrfToken,
+            'locale' => 'fr',
+            'return_to' => '/admin/lesson-generation',
+        ]);
+
+        self::assertResponseRedirects('/admin/lesson-generation');
+        $this->client->followRedirect();
+        self::assertSame('fr', $this->client->getCrawler()->filter('html')->attr('lang'));
+        self::assertSelectorTextContains('h1', 'Configurer la leçon');
+    }
+
+    public function testLocaleSwitchRejectsExternalReturnPaths(): void
+    {
+        $crawler = $this->client->request('GET', '/login');
+        $csrfToken = $crawler->filter('form.locale-switch input[name="_token"]')->attr('value');
+
+        $this->client->request('POST', '/locale', [
+            '_token' => $csrfToken,
+            'locale' => 'en',
+            'return_to' => 'https://example.com',
+        ]);
+
+        self::assertResponseStatusCodeSame(400);
+    }
+
     public function testLogoutInvalidatesTheSessionAndProtectsCrudRoutesAgain(): void
     {
         $this->submitLogin(self::TEST_USERNAME, self::TEST_PASSWORD);
@@ -179,7 +236,7 @@ final class AuthenticationTest extends WebTestCase
         self::assertNotNull($exercise->getId());
 
         $this->submitLogin(self::TEST_USERNAME, self::TEST_PASSWORD);
-        $this->client->request('GET', '/anglais/exercise/'.$exercise->getId());
+        $this->client->request('GET', '/english/exercise/'.$exercise->getId());
 
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('[data-exercise-check-url-value]');
@@ -221,8 +278,8 @@ final class AuthenticationTest extends WebTestCase
             '/',
             '/subjects', '/subjects/new', '/subjects/'.$subject->getId().'/edit',
             '/courses', '/courses/'.$course->getId().'/edit',
-            '/lessons', '/anglais/lesson/'.$lesson->getId(), '/anglais/lesson/'.$lesson->getId().'/edit',
-            '/exercises', '/anglais/exercise/'.$exercise->getId(), '/anglais/exercise/'.$exercise->getId().'/edit',
+            '/lessons', '/english/lesson/'.$lesson->getId(), '/english/lesson/'.$lesson->getId().'/edit',
+            '/exercises', '/english/exercise/'.$exercise->getId(), '/english/exercise/'.$exercise->getId().'/edit',
             '/admin/lesson-generation', '/admin/exercise-generation',
         ];
 
@@ -232,7 +289,7 @@ final class AuthenticationTest extends WebTestCase
             self::assertResponseIsSuccessful(sprintf('Expected an authenticated success for "%s".', $path));
         }
 
-        $this->client->request('GET', '/anglais/lesson/'.$lesson->getId());
+        $this->client->request('GET', '/english/lesson/'.$lesson->getId());
         self::assertSelectorNotExists('a[href^="/exercises/new"]');
 
         $this->client->request('GET', '/admin/exercise-generation');

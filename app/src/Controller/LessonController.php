@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Entity\Course;
 use App\Entity\Lesson;
+use App\Enum\SubjectUrlSlug;
 use App\Form\LessonType;
 use App\Repository\ExerciseRepository;
 use App\Repository\LessonRepository;
@@ -19,15 +20,33 @@ final class LessonController extends AbstractController
     #[Route('/lessons', name: 'app_lesson_index', methods: ['GET'])]
     public function index(LessonRepository $lessonRepository): Response
     {
+        $lessons = $lessonRepository->findAllOrdered();
+        $subjectRouteSlugs = [];
+        foreach ($lessons as $lesson) {
+            $id = $lesson->getId();
+            $subjectUrlSlug = SubjectUrlSlug::fromDatabaseSlug($lesson->getCourse()?->getSubject()?->getSlug());
+            if (null !== $id && null !== $subjectUrlSlug) {
+                $subjectRouteSlugs[$id] = $subjectUrlSlug->value;
+            }
+        }
+
         return $this->render('lesson/index.html.twig', [
-            'lessons' => $lessonRepository->findAllOrdered(),
+            'lessons' => $lessons,
+            'subject_route_slugs' => $subjectRouteSlugs,
         ]);
     }
 
     #[Route('/{subjectSlug}/lesson/{id}', name: 'app_lesson_show', methods: ['GET'])]
-    public function show(string $subjectSlug, Lesson $lesson, LessonRepository $lessonRepository, ExerciseRepository $exerciseRepository): Response
-    {
+    public function show(
+        string $subjectSlug,
+        Lesson $lesson,
+        LessonRepository $lessonRepository,
+        ExerciseRepository $exerciseRepository,
+        TranslatorInterface $translator,
+    ): Response {
         $course = $this->assertLessonBelongsToSubject($lesson, $subjectSlug);
+        $subjectUrlSlug = SubjectUrlSlug::fromDatabaseSlug($course->getSubject()?->getSlug())
+            ?? throw $this->createNotFoundException();
 
         $lessons = $lessonRepository->findOrderedForCourse($course);
         $exercises = $exerciseRepository->findOrderedForLesson($lesson);
@@ -37,6 +56,9 @@ final class LessonController extends AbstractController
         return $this->render('lesson/show.html.twig', [
             'lesson' => $lesson,
             'course' => $course,
+            'subject_route_slug' => $subjectUrlSlug->value,
+            'subject_name' => $translator->trans($subjectUrlSlug->translationKey(), domain: 'messages'),
+            'subject_domain_name' => $translator->trans($subjectUrlSlug->learningDomainTranslationKey(), domain: 'messages'),
             'exercises' => $exercises,
             'previousLesson' => $lessons[$currentIndex - 1] ?? null,
             'nextLesson' => $lessons[$currentIndex + 1] ?? null,
@@ -60,6 +82,7 @@ final class LessonController extends AbstractController
         return $this->render('lesson/edit.html.twig', [
             'lesson' => $lesson,
             'form' => $form,
+            'subject_route_slug' => $subjectSlug,
         ]);
     }
 
@@ -88,7 +111,8 @@ final class LessonController extends AbstractController
         $course = $lesson->getCourse();
         $subject = $course?->getSubject();
 
-        if (null === $course || null === $subject || $subject->getSlug() !== $subjectSlug) {
+        $subjectUrlSlug = SubjectUrlSlug::tryFrom($subjectSlug);
+        if (null === $course || null === $subject || null === $subjectUrlSlug || $subject->getSlug() !== $subjectUrlSlug->databaseSlug()) {
             throw $this->createNotFoundException();
         }
 

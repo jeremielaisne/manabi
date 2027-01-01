@@ -17,8 +17,10 @@
             <tr>
                 <td>{{ lesson.id }}</td>
                 <td>
-                    <a href="{{ path('app_lesson_show', {'subjectSlug': lesson.course.subject.slug, 'id': lesson.id}) }}">{{ 'lesson.show'|trans }}</a>
-                    <a href="{{ path('app_lesson_edit', {'subjectSlug': lesson.course.subject.slug, 'id': lesson.id}) }}">{{ 'lesson.edit'|trans }}</a>
+                    {% if subject_route_slugs[lesson.id] is defined %}
+                        <a href="{{ path('app_lesson_show', {'subjectSlug': subject_route_slugs[lesson.id], 'id': lesson.id}) }}">{{ 'lesson.show'|trans }}</a>
+                        <a href="{{ path('app_lesson_edit', {'subjectSlug': subject_route_slugs[lesson.id], 'id': lesson.id}) }}">{{ 'lesson.edit'|trans }}</a>
+                    {% endif %}
                 </td>
             </tr>
         {% else %}

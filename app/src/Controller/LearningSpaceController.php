@@ -5,6 +5,7 @@ namespace App\Controller;
 use App\Entity\Course;
 use App\Entity\Lesson;
 use App\Entity\Subject;
+use App\Enum\SubjectUrlSlug;
 use App\Repository\LessonRepository;
 use App\Repository\SubjectRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -25,12 +26,18 @@ final class LearningSpaceController extends AbstractController
         LessonRepository $lessonRepository,
         TranslatorInterface $translator,
     ): Response {
-        $subject = $subjectRepository->findOneBy(['slug' => $slug]);
-        if (!$subject instanceof Subject && 'echecs' !== $slug) {
+        $subjectUrlSlug = SubjectUrlSlug::tryFrom($slug);
+        if (null === $subjectUrlSlug) {
             throw $this->createNotFoundException();
         }
 
-        $subjectName = $subject instanceof Subject ? $subject->getName() ?? throw new \LogicException('A persisted subject must have a name.') : $translator->trans('navigation.chess', domain: 'messages');
+        $subject = $subjectRepository->findOneBy(['slug' => $subjectUrlSlug->databaseSlug()]);
+        if (!$subject instanceof Subject && SubjectUrlSlug::Chess !== $subjectUrlSlug) {
+            throw $this->createNotFoundException();
+        }
+
+        $subjectName = $translator->trans($subjectUrlSlug->translationKey(), domain: 'messages');
+        $subjectDomainName = $translator->trans($subjectUrlSlug->learningDomainTranslationKey(), domain: 'messages');
         /** @var array<int, array{title: string, lessons: list<Lesson>}> $categories */
         $categories = [];
 
@@ -52,7 +59,8 @@ final class LearningSpaceController extends AbstractController
         return $this->render('learning_space/lessons.html.twig', [
             'subject' => $subject,
             'subject_name' => $subjectName,
-            'subject_slug' => $slug,
+            'subject_domain_name' => $subjectDomainName,
+            'subject_route_slug' => $subjectUrlSlug->value,
             'categories' => array_values($categories),
         ]);
     }

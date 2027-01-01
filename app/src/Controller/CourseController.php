@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\Entity\Course;
+use App\Enum\SubjectUrlSlug;
 use App\Form\CourseType;
 use App\Repository\CourseRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -18,8 +19,19 @@ final class CourseController extends AbstractController
     #[Route(name: 'app_course_index', methods: ['GET'])]
     public function index(CourseRepository $courseRepository): Response
     {
+        $courses = $courseRepository->findAllOrdered();
+        $subjectRouteSlugs = [];
+        foreach ($courses as $course) {
+            $subjectId = $course->getSubject()?->getId();
+            $subjectUrlSlug = SubjectUrlSlug::fromDatabaseSlug($course->getSubject()?->getSlug());
+            if (null !== $subjectId && null !== $subjectUrlSlug) {
+                $subjectRouteSlugs[$subjectId] = $subjectUrlSlug->value;
+            }
+        }
+
         return $this->render('course/index.html.twig', [
-            'courses' => $courseRepository->findAllOrdered(),
+            'courses' => $courses,
+            'subject_route_slugs' => $subjectRouteSlugs,
         ]);
     }
 

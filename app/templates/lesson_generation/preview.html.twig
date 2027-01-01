@@ -22,7 +22,7 @@
             {{ form_errors(form) }}
 
             <article class="generation-card lesson-preview-card">
-                <p class="lesson-preview-subject"><strong>{{ 'lesson_generation.subject_label'|trans }}</strong> {{ subject.name }}</p>
+                <p class="lesson-preview-subject"><strong>{{ 'lesson_generation.subject_label'|trans }}</strong> {{ subject_name }}</p>
                 {{ form_row(form.title) }}
                 {{ form_row(form.introduction) }}
                 {{ form_row(form.content) }}

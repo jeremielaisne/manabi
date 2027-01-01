@@ -2,13 +2,13 @@
     <section class="sidebar-section" aria-labelledby="language-navigation-label">
         <span class="sidebar-label" id="language-navigation-label">{{ 'navigation.languages'|trans }}</span>
         <div class="sidebar-subcategories">
-            {% set englishUrl = path('app_learning_space_lessons', {slug: 'anglais'}) %}
+            {% set englishUrl = path('app_learning_space_lessons', {slug: 'english'}) %}
             <a href="{{ englishUrl }}"
                class="nav-link nav-link-subcategory{% if currentPath == englishUrl %} active{% endif %}"
                {% if currentPath == englishUrl %}aria-current="page"{% endif %}>
                 <span aria-hidden="true">🇬🇧</span> {{ 'navigation.english'|trans }}
             </a>
-            {% set japaneseUrl = path('app_learning_space_lessons', {slug: 'japonais'}) %}
+            {% set japaneseUrl = path('app_learning_space_lessons', {slug: 'japanese'}) %}
             <a href="{{ japaneseUrl }}"
                class="nav-link nav-link-subcategory{% if currentPath == japaneseUrl %} active{% endif %}"
                {% if currentPath == japaneseUrl %}aria-current="page"{% endif %}>
@@ -20,13 +20,13 @@
     <section class="sidebar-section" aria-labelledby="other-navigation-label">
         <span class="sidebar-label" id="other-navigation-label">{{ 'navigation.other'|trans }}</span>
         <div class="sidebar-subcategories">
-            {% set chessUrl = path('app_learning_space_lessons', {slug: 'echecs'}) %}
+            {% set chessUrl = path('app_learning_space_lessons', {slug: 'chess'}) %}
             <a href="{{ chessUrl }}"
                class="nav-link nav-link-subcategory{% if currentPath == chessUrl %} active{% endif %}"
                {% if currentPath == chessUrl %}aria-current="page"{% endif %}>
                 <span aria-hidden="true">♞</span> {{ 'navigation.chess'|trans }}
             </a>
-            {% set solfegeUrl = path('app_learning_space_lessons', {slug: 'solfege'}) %}
+            {% set solfegeUrl = path('app_learning_space_lessons', {slug: 'music-theory'}) %}
             <a href="{{ solfegeUrl }}"
                class="nav-link nav-link-subcategory{% if currentPath == solfegeUrl %} active{% endif %}"
                {% if currentPath == solfegeUrl %}aria-current="page"{% endif %}>

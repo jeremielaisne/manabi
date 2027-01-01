@@ -25,7 +25,9 @@
                 <td>{{ course.description }}</td>
                 <td>{{ course.position }}</td>
                 <td>
-                    <a href="{{ path('app_learning_space_lessons', {slug: course.subject.slug}) }}">{{ 'course.lessons'|trans }}</a>
+                    {% if subject_route_slugs[course.subject.id] is defined %}
+                        <a href="{{ path('app_learning_space_lessons', {slug: subject_route_slugs[course.subject.id]}) }}">{{ 'course.lessons'|trans }}</a>
+                    {% endif %}
                     <a href="{{ path('app_course_edit', {'id': course.id}) }}">{{ 'course.edit'|trans }}</a>
                 </td>
             </tr>

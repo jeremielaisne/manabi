@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\Entity\Subject;
+use App\Enum\SubjectUrlSlug;
 use App\Form\SubjectType;
 use App\Repository\SubjectRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -18,8 +19,22 @@ final class SubjectController extends AbstractController
     #[Route(name: 'app_subject_index', methods: ['GET'])]
     public function index(SubjectRepository $subjectRepository): Response
     {
+        $subjects = $subjectRepository->findAllOrdered();
+        $subjectRouteSlugs = [];
+        $subjectTranslationKeys = [];
+        foreach ($subjects as $subject) {
+            $id = $subject->getId();
+            $subjectUrlSlug = SubjectUrlSlug::fromDatabaseSlug($subject->getSlug());
+            if (null !== $id && null !== $subjectUrlSlug) {
+                $subjectRouteSlugs[$id] = $subjectUrlSlug->value;
+                $subjectTranslationKeys[$id] = $subjectUrlSlug->translationKey();
+            }
+        }
+
         return $this->render('subject/index.html.twig', [
-            'subjects' => $subjectRepository->findAllOrdered(),
+            'subjects' => $subjects,
+            'subject_route_slugs' => $subjectRouteSlugs,
+            'subject_translation_keys' => $subjectTranslationKeys,
         ]);
     }
 

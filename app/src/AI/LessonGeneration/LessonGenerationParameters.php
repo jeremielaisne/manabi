@@ -17,9 +17,8 @@ final class LessonGenerationParameters
         #[Assert\NotBlank(normalizer: 'trim')]
         #[Assert\Length(max: LessonGenerationContract::MAX_THEME_LENGTH)]
         public ?string $theme = null,
-        #[Assert\NotBlank]
-        #[Assert\Choice(choices: LessonGenerationContract::LEVELS)]
-        public ?string $level = null,
+        #[Assert\NotNull]
+        public ?GenerationLevel $level = null,
     ) {
     }
 }

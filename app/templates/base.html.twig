@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="{{ app.request.locale }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -41,6 +41,7 @@
         <main class="main-content">
             <header class="topbar">
                 <span>{{ 'layout.learning_space'|trans }}</span>
+                {% include 'partials/_locale_switcher.html.twig' with {returnTo: app.request.pathInfo} %}
                 <span class="topbar-icon">✦</span>
             </header>
 

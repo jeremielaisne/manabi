@@ -30,16 +30,18 @@
                     {% endif %}
                 </div>
 
-                <h2>{{ subject.name }}</h2>
+                <h2>{{ subject_translation_keys[subject.id] is defined ? subject_translation_keys[subject.id]|trans : subject.name }}</h2>
 
                 <p class="subject-description">
                     {{ subject.description ?: 'subject.no_description'|trans }}
                 </p>
 
                 <div class="subject-card-footer">
-                    <a href="{{ path('app_learning_space_lessons', {slug: subject.slug}) }}">
-                        {{ 'subject.lessons'|trans }}
-                    </a>
+                    {% if subject_route_slugs[subject.id] is defined %}
+                        <a href="{{ path('app_learning_space_lessons', {slug: subject_route_slugs[subject.id]}) }}">
+                            {{ 'subject.lessons'|trans }}
+                        </a>
+                    {% endif %}
                     <a href="{{ path('app_subject_edit', {id: subject.id}) }}"
                        class="edit-link">
                         {{ 'subject.edit'|trans }}

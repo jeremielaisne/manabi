@@ -7,7 +7,8 @@ Google Gemini via l’API Google AI Studio est utilisé pour générer une leço
 | Classe | Responsabilité |
 |---|---|
 | `LessonGenerationParameters` | Valide la matière, le thème et le niveau. |
-| `LessonGenerationContract` | Centralise les niveaux admis, les limites et les types du contrat d’une leçon. |
+| `GenerationLevel` | Représente les trois niveaux de génération par une enum PHP string-backed. |
+| `LessonGenerationContract` | Centralise les limites et les types du contrat d’une leçon. |
 | `GeminiContentGenerator` | Appel HTTP serveur à `generateContent`, limites de temps et de taille, erreurs fournisseur. |
 | `LessonGenerationService` | Prépare les consignes et les paramètres, puis valide la réponse JSON. |
 | `GeneratedLessonJsonValidator` | Vérifie strictement l’objet `lesson`, ses clés, ses types et ses longueurs. |
@@ -32,6 +33,8 @@ Créer et gérer la clé dans [Google AI Studio](https://aistudio.google.com/api
 L’application utilise l’API REST `POST /v1beta/models/{model}:generateContent`. Elle envoie les règles pédagogiques comme `systemInstruction`, les paramètres comme contenu utilisateur et demande `application/json` via `generationConfig.responseMimeType`. Elle ne transmet pas de JSON Schema à Gemini : le contrat est vérifié localement. La requête borne l’attente à 180 secondes, sa durée totale à 240 secondes et la sortie à 8 000 jetons. Le corps reçu est limité avant traitement. Aucun nouvel essai automatique n’est effectué.
 
 `GeneratedLessonJsonValidator` décode la sortie et vérifie intégralement le contrat avant qu’un résultat soit transmis au contrôleur. `LessonGenerationContract` centralise les limites et les types statiques utilisés par le code; il ne construit pas de schéma destiné au fournisseur.
+
+Les consignes système Gemini et les messages d’erreur compréhensibles sont dans `translations/messages.fr.yaml` et `translations/messages.en.yaml`. Le service injecte les limites, le nom de matière, le niveau et la langue de sortie dans le prompt traduit; les deux versions imposent le même contrat.
 
 ## Contrat et parcours
 
