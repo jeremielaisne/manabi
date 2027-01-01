@@ -8,7 +8,7 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
 final class CourseGenerationService
 {
     public function __construct(
-        private readonly StructuredContentGenerator $contentGenerator,
+        private readonly GeminiContentGenerator $contentGenerator,
         private readonly GeneratedCourseJsonValidator $jsonValidator,
         private readonly ValidatorInterface $validator,
     ) {
@@ -47,8 +47,7 @@ final class CourseGenerationService
         try {
             $json = $this->contentGenerator->generate(
                 $instructions,
-                $input,
-                GenerationContract::structuredOutputSchema($lessonCount, $exercisesPerLesson)
+                $input
             );
 
             return $this->jsonValidator->validate($json, $parameters);

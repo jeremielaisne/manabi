@@ -12,17 +12,12 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 class GenerationParametersTest extends TestCase
 {
-    public function testAcceptsValidGenerationParameters(): void
-    {
-        self::assertCount(0, $this->validator()->validate($this->validParameters()));
-    }
-
     public function testAcceptsEverySupportedLevel(): void
     {
         foreach (GenerationContract::LEVELS as $level) {
             self::assertCount(
                 0,
-                $this->validator()->validate(new GenerationParameters(self::loadedSubject(), 'Theme', $level, 3, 3)),
+                $this->validator()->validate(new GenerationParameters(self::loadedSubject(), 'Le prétérit', $level, 5, 3)),
                 sprintf('Expected level "%s" to be accepted.', $level)
             );
         }
@@ -57,11 +52,6 @@ class GenerationParametersTest extends TestCase
         return Validation::createValidatorBuilder()
             ->enableAttributeMapping()
             ->getValidator();
-    }
-
-    private function validParameters(): GenerationParameters
-    {
-        return new GenerationParameters(self::loadedSubject(), 'Le prétérit', 'beginner', 5, 3);
     }
 
     private static function loadedSubject(): Subject

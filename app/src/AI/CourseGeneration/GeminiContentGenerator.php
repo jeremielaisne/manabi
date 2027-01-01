@@ -6,7 +6,7 @@ use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
-final class GeminiContentGenerator implements StructuredContentGenerator
+final class GeminiContentGenerator
 {
     private const API_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta/models/';
     private const TIMEOUT_SECONDS = 180;
@@ -22,8 +22,7 @@ final class GeminiContentGenerator implements StructuredContentGenerator
     ) {
     }
 
-    /** @param array<string, mixed> $schema */
-    public function generate(string $instructions, string $input, array $schema): string
+    public function generate(string $instructions, string $input): string
     {
         if ('' === trim($this->apiKey)) {
             throw new CourseGenerationException('La génération IA n’est pas configurée. Renseignez GEMINI_API_KEY dans votre configuration locale.', CourseGenerationException::CATEGORY_CONFIGURATION);
@@ -65,8 +64,6 @@ final class GeminiContentGenerator implements StructuredContentGenerator
             }
 
             return $this->extractText($this->readBoundedBody($response));
-        } catch (CourseGenerationException $exception) {
-            throw $exception;
         } catch (TransportExceptionInterface $exception) {
             throw new CourseGenerationException('Impossible de joindre le fournisseur IA. Vérifiez votre connexion et réessayez.', CourseGenerationException::CATEGORY_HTTP_TRANSPORT, previous: $exception);
         }

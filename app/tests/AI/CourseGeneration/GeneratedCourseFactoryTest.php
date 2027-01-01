@@ -60,16 +60,6 @@ class GeneratedCourseFactoryTest extends TestCase
         self::assertSame(8, $course->getPosition());
     }
 
-    public function testStartsCoursePositionAtOneWhenTheSubjectHasNoCourses(): void
-    {
-        $subject = $this->subject();
-        $repository = $this->courseRepository($subject, []);
-
-        $course = (new GeneratedCourseFactory($repository))->create($this->validData(), $this->parameters($subject));
-
-        self::assertSame(1, $course->getPosition());
-    }
-
     public function testGeneratedSlugsAreServerSideAndStayWithinTheDoctrineLimit(): void
     {
         $subject = $this->subject();

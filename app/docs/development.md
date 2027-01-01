@@ -94,7 +94,7 @@ The current domain hierarchy is `LearningDomain → Subject → Course → Lesso
 - **Fixtures** in `app/src/DataFixtures/` provide initial learning domains and subjects. Loading fixtures may purge existing data.
 - **Tests** are in `app/tests/`; PHPUnit is configured by `app/phpunit.dist.xml`.
 
-There is no general `Service/` directory. The dedicated `app/src/AI/CourseGeneration/` namespace contains generation parameters and provider-neutral contract limits, `StructuredContentGenerator` as the provider boundary, `GeminiContentGenerator` for server-side HTTP, `CourseGenerationService` for prompt construction and validation, the strict JSON validator, and an in-memory entity factory. The authenticated course-generation controller calls the generation service, but does not preview or persist the generated graph.
+There is no general `Service/` directory. The dedicated `app/src/AI/CourseGeneration/` namespace contains generation parameters and provider-neutral contract limits, `GeminiContentGenerator` for server-side HTTP, `CourseGenerationService` for prompt construction and validation, the strict JSON validator, and an in-memory entity factory. After successful generation and validation, the authenticated course-generation controller builds the entity graph and renders a preview. It does not persist the generated graph, which is not retained after the request.
 
 ## 5. Coding Conventions
 
@@ -201,6 +201,6 @@ docs: update installation guide
 
 ## 9. Current State and Possible Future Work
 
-The repository currently implements CRUD for subjects, courses, lessons, and exercises, a dashboard, form-based authentication, and a browser-side exercise choice interaction. The authenticated course-generation form calls Google Gemini and validates the returned contract. The real provider call has not been verified with a valid key and model. Preview/editing and generated-course persistence are not implemented. Learning progress and exercise attempt history are also future work.
+The repository currently implements CRUD for subjects, courses, lessons, and exercises, a dashboard, form-based authentication, and a browser-side exercise choice interaction. The authenticated course-generation form calls Google Gemini, validates the returned contract, and displays an in-memory preview. The real provider call has not been verified with a valid key and model. Preview editing and generated-course persistence are not implemented. Learning progress and exercise attempt history are also future work.
 
-The next AI work is preview/editing of the validated result, followed by persistence only after explicit confirmation. Later work includes operational validation with the configured provider, cost and usage monitoring, AI tutoring, and personalized revision. Add focused services or persistence structures only when a defined workflow requires them.
+The next AI work is editing the preview and then persisting the result only after explicit confirmation. Later work includes operational validation with the configured provider, cost and usage monitoring, AI tutoring, and personalized revision. Add focused services or persistence structures only when a defined workflow requires them.
