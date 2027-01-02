@@ -59,9 +59,11 @@ final class LessonGenerationController extends AbstractController
 
                     $request->getSession()->set(self::PREVIEW_DRAFT_KEY, [
                         'subject_id' => $subjectId,
-                        'course_id' => $parameters->course?->getId(),
-                        'create_new_course' => $parameters->createNewCourse,
-                        'new_course_title' => $parameters->createNewCourse ? trim($parameters->newCourseTitle ?? '') : null,
+                        'course_id' => $parameters->course instanceof Course ? $parameters->course->getId() : null,
+                        'create_new_course' => LessonGenerationParameters::CREATE_NEW_COURSE === $parameters->course,
+                        'new_course_title' => LessonGenerationParameters::CREATE_NEW_COURSE === $parameters->course
+                            ? trim($parameters->newCourseTitle ?? '')
+                            : null,
                         'theme' => $parameters->theme,
                         'level' => $parameters->level?->value,
                         'data' => $generatedData,
@@ -160,14 +162,12 @@ final class LessonGenerationController extends AbstractController
 
         $courses = $courseRepository->findOrderedForSubject($subject);
         $selectedCourse = $this->draftCourse($draft, $courses);
+        $courseSelection = true === ($draft['create_new_course'] ?? false)
+            ? LessonGenerationParameters::CREATE_NEW_COURSE
+            : $selectedCourse;
         $editForm = $this->createForm(
             GeneratedLessonEditType::class,
-            $this->toEditFormData(
-                $data['lesson'],
-                $selectedCourse,
-                true === ($draft['create_new_course'] ?? false),
-                is_string($draft['new_course_title'] ?? null) ? $draft['new_course_title'] : null,
-            ),
+            $this->toEditFormData($data['lesson'], $courseSelection, is_string($draft['new_course_title'] ?? null) ? $draft['new_course_title'] : null),
             ['courses' => $courses]
         );
         $editForm->handleRequest($request);
@@ -187,7 +187,7 @@ final class LessonGenerationController extends AbstractController
                     if ($saveButton instanceof SubmitButton && $saveButton->isClicked()) {
                         $course = $this->targetCourse($subject, $editData, $courseFactory);
                         if (null === $course) {
-                            $errorField = true === ($editData['create_new_course'] ?? false)
+                            $errorField = LessonGenerationParameters::CREATE_NEW_COURSE === ($editData['course'] ?? null)
                                 ? 'new_course_title'
                                 : 'course';
                             $errorKey = 'new_course_title' === $errorField
@@ -219,7 +219,7 @@ final class LessonGenerationController extends AbstractController
                     } else {
                         $draft['data'] = $editedData;
                         $draftCourse = $editData['course'] ?? null;
-                        $createNewCourse = true === ($editData['create_new_course'] ?? false);
+                        $createNewCourse = LessonGenerationParameters::CREATE_NEW_COURSE === $draftCourse;
                         $draft['create_new_course'] = $createNewCourse;
                         if ($createNewCourse) {
                             unset($draft['course_id']);
@@ -274,7 +274,7 @@ final class LessonGenerationController extends AbstractController
         LessonGenerationParameters $parameters,
         TranslatorInterface $translator,
     ): void {
-        if ($parameters->createNewCourse) {
+        if (LessonGenerationParameters::CREATE_NEW_COURSE === $parameters->course) {
             if (null === $parameters->newCourseTitle || '' === trim($parameters->newCourseTitle)) {
                 $form->get('newCourseTitle')->addError(new FormError(
                     $translator->trans('lesson_generation.new_course_title_required', domain: 'messages')
@@ -284,7 +284,7 @@ final class LessonGenerationController extends AbstractController
             return;
         }
 
-        if (null === $parameters->course) {
+        if (!$parameters->course instanceof Course) {
             $form->get('course')->addError(new FormError(
                 $translator->trans('lesson_generation.validation.course_required', domain: 'messages')
             ));
@@ -304,20 +304,15 @@ final class LessonGenerationController extends AbstractController
      *
      * @return array<string, mixed>
      */
-    private function toEditFormData(
-        array $data,
-        ?Course $selectedCourse,
-        bool $createNewCourse,
-        ?string $newCourseTitle,
-    ): array {
+    private function toEditFormData(array $data, Course|string|null $course, ?string $newCourseTitle): array
+    {
         return [
             'title' => $data['title'],
             'introduction' => $data['introduction'],
             'content' => $data['content'],
             'examples' => $data['examples'],
             'summary' => $data['summary'],
-            'course' => $selectedCourse,
-            'create_new_course' => $createNewCourse,
+            'course' => $course,
             'new_course_title' => $newCourseTitle,
         ];
     }
@@ -343,7 +338,7 @@ final class LessonGenerationController extends AbstractController
      */
     private function targetCourse(Subject $subject, array $editData, CourseFactory $courseFactory): ?Course
     {
-        if (true === ($editData['create_new_course'] ?? false)) {
+        if (LessonGenerationParameters::CREATE_NEW_COURSE === ($editData['course'] ?? null)) {
             $title = $editData['new_course_title'] ?? null;
             if (!is_string($title) || '' === trim($title) || mb_strlen(trim($title)) > 150) {
                 return null;

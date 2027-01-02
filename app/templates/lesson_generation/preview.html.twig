@@ -18,7 +18,11 @@
             {{ 'lesson_generation.preview_notice'|trans }}
         </div>
 
-        {{ form_start(form, {'attr': {'class': 'generation-form lesson-generation-edit-form', 'data-controller': 'course-selection'}}) }}
+        {{ form_start(form, {'attr': {
+            'class': 'generation-form lesson-generation-edit-form',
+            'data-controller': 'course-selection',
+            'data-course-selection-create-course-value': constant('App\\AI\\LessonGeneration\\LessonGenerationParameters::CREATE_NEW_COURSE')
+        }}) }}
             {{ form_errors(form) }}
 
             <article class="generation-card lesson-preview-card">
@@ -28,9 +32,20 @@
                 {{ form_row(form.content) }}
                 {{ form_row(form.examples) }}
                 {{ form_row(form.summary) }}
-                {{ form_row(form.course, {'attr': {'data-course-selection-target': 'course'}, 'row_attr': {'data-course-selection-target': 'existingCourseField'}}) }}
-                {{ form_row(form.create_new_course, {'attr': {'data-course-selection-target': 'createNewCourse', 'data-action': 'change->course-selection#toggleNewCourse'}}) }}
-                {{ form_row(form.new_course_title, {'row_attr': {'data-course-selection-target': 'newCourseField'}}) }}
+                {{ form_row(form.course, {
+                    'attr': {
+                        'data-course-selection-target': 'course',
+                        'data-action': 'change->course-selection#selectionChanged'
+                    },
+                    'row_attr': {'data-course-selection-target': 'courseField'}
+                }) }}
+                <div data-course-selection-target="newCourseField" hidden>
+                    {{ form_row(form.new_course_title) }}
+                    <p data-course-selection-target="noCoursesHelp" hidden>{{ 'lesson_generation.first_course_help'|trans }}</p>
+                    <button class="course-selection-back" type="button" data-course-selection-target="chooseExistingButton" data-action="course-selection#chooseExisting" hidden>
+                        {{ 'lesson_generation.choose_existing_course'|trans }}
+                    </button>
+                </div>
 
                 <div class="generation-actions">
                     {{ form_widget(form.update, {'attr': {'class': 'btn-primary'}}) }}

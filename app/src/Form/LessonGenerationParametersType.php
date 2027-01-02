@@ -12,7 +12,7 @@ use App\Repository\CourseRepository;
 use App\Repository\SubjectRepository;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
-use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
+use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
@@ -41,15 +41,12 @@ final class LessonGenerationParametersType extends AbstractType
                     ->addOrderBy('subject.id', 'ASC'),
                 'label' => 'lesson_generation.subject',
             ])
-            ->add('course', EntityType::class, $this->courseFieldOptions($this->courseRepository->findAllOrdered()))
-            ->add('createNewCourse', CheckboxType::class, [
-                'label' => 'lesson_generation.create_new_course',
-                'required' => false,
-            ])
+            ->add('course', ChoiceType::class, $this->courseFieldOptions($this->courseRepository->findAllOrdered()))
             ->add('newCourseTitle', TextType::class, [
                 'label' => 'lesson_generation.new_course_title',
                 'required' => false,
                 'attr' => ['maxlength' => 150],
+                'help' => 'lesson_generation.new_course_help',
             ])
             ->add('theme', TextType::class, [
                 'label' => 'lesson_generation.theme',
@@ -77,7 +74,7 @@ final class LessonGenerationParametersType extends AbstractType
                 ? $this->courseRepository->findOrderedForSubject($subject)
                 : [];
 
-            $event->getForm()->add('course', EntityType::class, $this->courseFieldOptions($courses));
+            $event->getForm()->add('course', ChoiceType::class, $this->courseFieldOptions($courses));
         });
     }
 
@@ -95,13 +92,20 @@ final class LessonGenerationParametersType extends AbstractType
      */
     private function courseFieldOptions(array $courses): array
     {
+        $choices = [...$courses, LessonGenerationParameters::CREATE_NEW_COURSE];
+
         return [
-            'class' => Course::class,
-            'choices' => $courses,
-            'choice_label' => 'title',
-            'choice_attr' => static fn (Course $course): array => [
-                'data-subject-id' => $course->getSubject()?->getId(),
-            ],
+            'choices' => $choices,
+            'choice_label' => static fn (Course|string $choice): string => $choice instanceof Course
+                ? $choice->getTitle() ?? ''
+                : 'lesson_generation.create_new_course_option',
+            'choice_value' => static fn (Course|string|null $choice): ?string => $choice instanceof Course
+                ? (string) $choice->getId()
+                : $choice,
+            'choice_attr' => static fn (Course|string $choice): array => $choice instanceof Course
+                ? ['data-subject-id' => $choice->getSubject()?->getId()]
+                : ['data-create-new-course' => 'true'],
+            'choice_translation_domain' => 'messages',
             'label' => 'lesson_generation.course',
             'placeholder' => 'lesson_generation.course_placeholder',
             'required' => false,

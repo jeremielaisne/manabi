@@ -4,6 +4,7 @@ namespace App\Tests\Controller;
 
 use App\AI\GeminiContentGenerator;
 use App\AI\GeminiUsageTracker;
+use App\AI\LessonGeneration\LessonGenerationParameters;
 use App\Entity\Course;
 use App\Entity\LearningDomain;
 use App\Entity\Lesson;
@@ -92,7 +93,11 @@ final class LessonGenerationControllerTest extends WebTestCase
         self::assertSelectorExists('form[name="lesson_generation_parameters"]');
         self::assertSelectorExists('select[name="lesson_generation_parameters[subject]"]');
         self::assertSelectorExists('select[name="lesson_generation_parameters[course]"]');
-        self::assertSelectorExists('input[name="lesson_generation_parameters[createNewCourse]"]');
+        self::assertSelectorExists(sprintf(
+            'select[name="lesson_generation_parameters[course]"] option[value="%s"][data-create-new-course="true"]',
+            LessonGenerationParameters::CREATE_NEW_COURSE
+        ));
+        self::assertSelectorNotExists('input[name="lesson_generation_parameters[createNewCourse]"]');
         self::assertSelectorExists('input[name="lesson_generation_parameters[newCourseTitle]"]');
         self::assertSelectorExists('input[name="lesson_generation_parameters[theme]"]');
         self::assertSelectorExists('select[name="lesson_generation_parameters[level]"]');
@@ -122,7 +127,7 @@ final class LessonGenerationControllerTest extends WebTestCase
             'lesson_generation_parameters[subject]' => (string) $this->subject->getId(),
             'lesson_generation_parameters[theme]' => 'Le prétérit',
             'lesson_generation_parameters[level]' => 'beginner',
-            'lesson_generation_parameters[createNewCourse]' => '1',
+            'lesson_generation_parameters[course]' => LessonGenerationParameters::CREATE_NEW_COURSE,
             'lesson_generation_parameters[newCourseTitle]' => 'Cours de test',
         ]);
         $this->client->submit($form);
@@ -183,7 +188,7 @@ final class LessonGenerationControllerTest extends WebTestCase
             'lesson_generation_parameters[subject]' => (string) $this->subject->getId(),
             'lesson_generation_parameters[theme]' => 'Le prétérit',
             'lesson_generation_parameters[level]' => 'intermediate',
-            'lesson_generation_parameters[createNewCourse]' => '1',
+            'lesson_generation_parameters[course]' => LessonGenerationParameters::CREATE_NEW_COURSE,
             'lesson_generation_parameters[newCourseTitle]' => 'Grammaire anglaise',
         ]);
         $this->client->submit($form);
@@ -192,6 +197,10 @@ final class LessonGenerationControllerTest extends WebTestCase
         $entityManager = static::getContainer()->get(EntityManagerInterface::class);
         self::assertSame(0, $entityManager->getRepository(Course::class)->count([]));
         $preview = $this->client->followRedirect();
+        self::assertSame(
+            LessonGenerationParameters::CREATE_NEW_COURSE,
+            $preview->filter('select[name="generated_lesson_edit[course]"] option[selected]')->attr('value')
+        );
         self::assertSame('Grammaire anglaise', $preview->filter('input[name="generated_lesson_edit[new_course_title]"]')->attr('value'));
         $this->client->submit($preview->selectButton('Mettre à jour la prévisualisation')->form());
         self::assertResponseRedirects('/admin/lesson-generation/preview');
@@ -214,7 +223,7 @@ final class LessonGenerationControllerTest extends WebTestCase
         $this->createCourse('Grammaire', 'anglais-grammaire', 1);
         $selectedCourse = $this->createCourse('Conjugaison', 'anglais-conjugaison', 2);
         $preview = $this->generatePreview($selectedCourse->getId());
-        self::assertCount(3, $preview->filter('select[name="generated_lesson_edit[course]"] option'));
+        self::assertCount(4, $preview->filter('select[name="generated_lesson_edit[course]"] option'));
         self::assertSame(
             (string) $selectedCourse->getId(),
             $preview->filter('select[name="generated_lesson_edit[course]"] option[selected]')->attr('value')
@@ -248,7 +257,7 @@ final class LessonGenerationControllerTest extends WebTestCase
             'lesson_generation_parameters[subject]' => (string) $this->subject->getId(),
             'lesson_generation_parameters[theme]' => 'Le prétérit',
             'lesson_generation_parameters[level]' => 'beginner',
-            'lesson_generation_parameters[createNewCourse]' => '1',
+            'lesson_generation_parameters[course]' => LessonGenerationParameters::CREATE_NEW_COURSE,
             'lesson_generation_parameters[newCourseTitle]' => 'Cours abandonné',
         ]);
         $this->client->submit($form);
@@ -265,7 +274,7 @@ final class LessonGenerationControllerTest extends WebTestCase
             'lesson_generation_parameters[subject]' => (string) $this->subject->getId(),
             'lesson_generation_parameters[theme]' => 'Le prétérit',
             'lesson_generation_parameters[level]' => 'beginner',
-            'lesson_generation_parameters[createNewCourse]' => '1',
+            'lesson_generation_parameters[course]' => LessonGenerationParameters::CREATE_NEW_COURSE,
             'lesson_generation_parameters[newCourseTitle]' => 'Cours abandonné',
         ]);
         $this->client->submit($form);
@@ -329,6 +338,16 @@ final class LessonGenerationControllerTest extends WebTestCase
             'Sélectionne un cours ou choisis d’en créer un nouveau.'
         );
         self::assertSame(0, $this->providerRequestCount);
+    }
+
+    public function testSubjectWithoutCoursesHasOnlyTheCreateCourseOption(): void
+    {
+        $this->loginAsAdministrator();
+        $crawler = $this->client->request('GET', '/admin/lesson-generation');
+
+        self::assertResponseIsSuccessful();
+        self::assertCount(2, $crawler->filter('select[name="lesson_generation_parameters[course]"] option'));
+        self::assertSelectorExists('[data-course-selection-target="noCoursesHelp"]');
     }
 
     public function testCourseCreationAndDeletionRequireValidCsrf(): void
@@ -442,7 +461,7 @@ final class LessonGenerationControllerTest extends WebTestCase
             'lesson_generation_parameters[level]' => 'beginner',
         ];
         if (null === $courseId) {
-            $values['lesson_generation_parameters[createNewCourse]'] = '1';
+            $values['lesson_generation_parameters[course]'] = LessonGenerationParameters::CREATE_NEW_COURSE;
             $values['lesson_generation_parameters[newCourseTitle]'] = 'Cours de test';
         } else {
             $values['lesson_generation_parameters[course]'] = (string) $courseId;

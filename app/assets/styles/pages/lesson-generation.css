@@ -29,9 +29,27 @@
     display: none;
 }
 
-.generation-form input[type="checkbox"] {
-    width: auto;
-    min-height: auto;
+.course-selection-back {
+    margin-top: 10px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--primary);
+    font: inherit;
+    font-size: 13px;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.course-selection-back:hover {
+    opacity: 0.8;
+}
+
+.generation-form [data-course-selection-target="noCoursesHelp"] {
+    margin: 8px 0 0;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.5;
 }
 
 .generation-form label {
