@@ -96,12 +96,6 @@ final class LessonController extends AbstractController
             return $this->redirectToRoute('app_lesson_show', $lessonUrl, Response::HTTP_SEE_OTHER);
         }
 
-        if (!$lesson->getExercises()->isEmpty()) {
-            $this->addFlash('warning', $translator->trans('flash.lesson_has_exercises', domain: 'messages'));
-
-            return $this->redirectToRoute('app_lesson_show', $lessonUrl, Response::HTTP_SEE_OTHER);
-        }
-
         $entityManager->remove($lesson);
         $entityManager->flush();
         $this->addFlash('success', $translator->trans('flash.lesson_deleted', domain: 'messages'));

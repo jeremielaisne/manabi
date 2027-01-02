@@ -6,6 +6,7 @@ use App\AI\GeminiContentGenerator;
 use App\AI\GeminiUsageTracker;
 use App\AI\LessonGeneration\LessonGenerationParameters;
 use App\Entity\Course;
+use App\Entity\Exercise;
 use App\Entity\LearningDomain;
 use App\Entity\Lesson;
 use App\Entity\Subject;
@@ -91,6 +92,11 @@ final class LessonGenerationControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('h1', 'Configurer la leçon');
         self::assertSelectorExists('form[name="lesson_generation_parameters"]');
+        self::assertSelectorExists('form[aria-busy="false"][data-action*="submit->course-selection#startSubmission"]');
+        self::assertSelectorExists('[data-course-selection-target="courseField"]:not([hidden])');
+        self::assertSelectorExists('button[type="submit"][data-course-selection-target="submitButton"]:not([disabled])');
+        self::assertSelectorExists('[data-course-selection-target="spinner"].spinner-border[hidden]');
+        self::assertSelectorExists('[role="status"][aria-live="polite"]');
         self::assertSelectorExists('select[name="lesson_generation_parameters[subject]"]');
         self::assertSelectorExists('select[name="lesson_generation_parameters[course]"]');
         self::assertSelectorExists(sprintf(
@@ -176,7 +182,7 @@ final class LessonGenerationControllerTest extends WebTestCase
         self::assertInstanceOf(\DateTimeImmutable::class, $lesson->getUpdatedAt());
         self::assertSame(self::TEST_USERNAME, $lesson->getCreatedBy());
         self::assertSame(self::TEST_USERNAME, $lesson->getUpdatedBy());
-        self::assertSame(0, $entityManager->getRepository(\App\Entity\Exercise::class)->count([]));
+        self::assertSame(0, $entityManager->getRepository(Exercise::class)->count([]));
     }
 
     public function testCreatesNewCourseOnlyAfterPreviewConfirmationAndKeepsItDuringPreviewUpdate(): void
@@ -382,6 +388,8 @@ final class LessonGenerationControllerTest extends WebTestCase
         $deleteForm = $courseList->filter('form[method="post"][action="/courses/'.$course->getId().'"]')->form();
         self::assertSelectorExists('form[method="post"] [name="_token"]');
         self::assertSelectorExists('form[onsubmit*="confirm"]');
+        self::assertSelectorExists('button.course-delete-button.btn-sm.alert-danger svg[aria-hidden="true"]');
+        self::assertSelectorTextContains('button.course-delete-button', 'Supprimer');
         $this->client->submit($deleteForm);
         self::assertResponseRedirects('/courses');
         self::assertSame(0, static::getContainer()->get(EntityManagerInterface::class)->getRepository(Course::class)->count([]));
@@ -422,6 +430,62 @@ final class LessonGenerationControllerTest extends WebTestCase
             $entityManager->getRepository(Lesson::class)->findOneBy(['title' => 'Leçon à conserver'])
         );
         self::assertNull($entityManager->getRepository(Lesson::class)->find($lessons[0]->getId()));
+    }
+
+    public function testDeletingLessonRemovesItsExercisesButPreservesOtherLessonsAndExercises(): void
+    {
+        $course = $this->createCourse('Cours avec exercices', 'cours-avec-exercices');
+        $lessons = [];
+        foreach (['Leçon à supprimer', 'Leçon à conserver'] as $index => $title) {
+            $lesson = (new Lesson())
+                ->setTitle($title)
+                ->setSlug('lecon-exercice-'.$index)
+                ->setPosition($index + 1);
+            $course->addLesson($lesson);
+            $lessons[] = $lesson;
+        }
+
+        $targetExercises = [];
+        foreach (['Exercice ciblé 1', 'Exercice ciblé 2'] as $index => $title) {
+            $exercise = (new Exercise())
+                ->setTitle($title)
+                ->setType('choice')
+                ->setPosition($index + 1);
+            $lessons[0]->addExercise($exercise);
+            $targetExercises[] = $exercise;
+        }
+        $remainingExercise = (new Exercise())
+            ->setTitle('Exercice à conserver')
+            ->setType('choice')
+            ->setPosition(1);
+        $lessons[1]->addExercise($remainingExercise);
+
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        foreach ($lessons as $lesson) {
+            $entityManager->persist($lesson);
+        }
+        $entityManager->flush();
+
+        $this->loginAsAdministrator();
+        $lessonPage = $this->client->request('GET', '/english/lesson/'.$lessons[0]->getId());
+        $deleteForm = $lessonPage->filter('form[method="post"][action="/english/lesson/'.$lessons[0]->getId().'"]')->form();
+        $this->client->submit($deleteForm);
+
+        self::assertResponseRedirects('/courses/english');
+        self::assertSame(1, $entityManager->getRepository(Lesson::class)->count([]));
+        self::assertSame(1, $entityManager->getRepository(Exercise::class)->count([]));
+        self::assertNull($entityManager->getRepository(Lesson::class)->find($lessons[0]->getId()));
+        foreach ($targetExercises as $exercise) {
+            self::assertNull($entityManager->getRepository(Exercise::class)->find($exercise->getId()));
+        }
+        $remainingLesson = $entityManager->getRepository(Lesson::class)->findOneBy(['title' => 'Leçon à conserver']);
+        self::assertInstanceOf(Lesson::class, $remainingLesson);
+        $storedExercise = $entityManager->getRepository(Exercise::class)->findOneBy(['title' => 'Exercice à conserver']);
+        self::assertInstanceOf(Exercise::class, $storedExercise);
+        self::assertSame(
+            $remainingLesson->getId(),
+            $storedExercise->getLesson()?->getId()
+        );
     }
 
     public function testCourseListCanBeFilteredBySubject(): void

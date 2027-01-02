@@ -13,9 +13,8 @@ navigation:
 
 layout:
     brand_home: "Manabi home"
-    workspace: "My workspace"
-    administrator: "Administrator"
-    signed_in: "Signed-in account"
+    account: "My account"
+    administrator_space: "Administrator workspace"
     logout: "Log out"
     learning_space: "My learning space"
 
@@ -204,6 +203,7 @@ lesson_generation:
         intermediate: "Intermediate"
         advanced: "Advanced"
     generate: "Generate the lesson"
+    generating: "Generating lesson…"
     cancel: "Cancel"
     generating_notice: "The lesson will be previewed before it is saved."
     preview_title: "Lesson preview - Manabi"
@@ -212,7 +212,7 @@ lesson_generation:
     preview_introduction: "Review and adjust the content before saving it."
     preview_notice: "The lesson has not been saved yet."
     subject_label: "Subject:"
-    course: "Course"
+    course: "Course to attach to"
     course_placeholder: "Select a course"
     course_help: "Choose an existing course or create a new one for this subject."
     create_new_course_option: "+ Create a new course"
@@ -252,7 +252,6 @@ lesson_generation:
 flash:
     course_has_lessons: "This course contains lessons. Move or delete them before deleting the course."
     course_deleted: "The course has been deleted."
-    lesson_has_exercises: "This lesson contains exercises. Move or delete them before deleting the lesson."
     lesson_deleted: "The lesson has been deleted."
     subject_has_courses: "This subject contains courses. Move or delete them before deleting the subject."
     subject_deleted: "The subject has been deleted."

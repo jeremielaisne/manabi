@@ -89,22 +89,21 @@ class ControllerDataConsistencyTest extends TestCase
         self::assertNotEmpty($session->getFlashBag()->get('warning'));
     }
 
-    public function testLessonWithExercisesCannotBeDeleted(): void
+    public function testLessonWithExercisesCanBeDeleted(): void
     {
         $controller = new LessonController();
-        [$request, $session] = $this->configureController($controller);
+        [$request] = $this->configureController($controller);
         $entityManager = $this->createMock(EntityManagerInterface::class);
-        $entityManager->expects(self::never())->method('remove');
-        $entityManager->expects(self::never())->method('flush');
-
         $lesson = new Lesson();
+        $entityManager->expects(self::once())->method('remove')->with($lesson);
+        $entityManager->expects(self::once())->method('flush');
+
         $lesson->setCourse((new Course())->setSubject((new Subject())->setSlug('anglais')));
         $lesson->addExercise(new Exercise());
 
         $response = $controller->delete($request, 'english', $lesson, $entityManager, $this->translator());
 
         self::assertSame(Response::HTTP_SEE_OTHER, $response->getStatusCode());
-        self::assertNotEmpty($session->getFlashBag()->get('warning'));
     }
 
     public function testSubjectWithCoursesCannotBeDeleted(): void

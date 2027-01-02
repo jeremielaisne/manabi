@@ -1,7 +1,19 @@
 import { Controller } from '@hotwired/stimulus';
 
 export default class extends Controller {
-    static targets = ['subject', 'course', 'courseField', 'newCourseField', 'noCoursesHelp', 'chooseExistingButton'];
+    static targets = [
+        'subject',
+        'course',
+        'courseField',
+        'newCourseField',
+        'newCourseTitle',
+        'noCoursesHelp',
+        'chooseExistingButton',
+        'submitButton',
+        'submitLabel',
+        'spinner',
+        'loadingStatus',
+    ];
 
     static values = {
         createCourse: String,
@@ -9,6 +21,12 @@ export default class extends Controller {
 
     connect() {
         this.filterCourses();
+        this.handlePageShow = this.resetSubmissionState.bind(this);
+        window.addEventListener('pageshow', this.handlePageShow);
+    }
+
+    disconnect() {
+        window.removeEventListener('pageshow', this.handlePageShow);
     }
 
     filterCourses() {
@@ -22,6 +40,12 @@ export default class extends Controller {
         const availableCourses = [];
 
         for (const option of this.courseTarget.options) {
+            if (option.dataset.createNewCourse) {
+                option.hidden = !hasSubject;
+                option.disabled = !hasSubject;
+                continue;
+            }
+
             if (!option.dataset.subjectId) {
                 continue;
             }
@@ -37,10 +61,12 @@ export default class extends Controller {
         }
 
         if (!hasSubject) {
-            this.courseFieldTarget.hidden = true;
+            this.courseTarget.value = '';
+            this.courseFieldTarget.hidden = false;
             this.newCourseFieldTarget.hidden = true;
             this.setEmptyCourseHelp(false);
             this.setChooseExistingButton(false);
+            this.updateSubmitState();
 
             return;
         }
@@ -73,6 +99,71 @@ export default class extends Controller {
         this.newCourseFieldTarget.hidden = !creatingCourse && !noExistingCourses;
         this.setEmptyCourseHelp(noExistingCourses);
         this.setChooseExistingButton(creatingCourse && !noExistingCourses);
+        this.updateSubmitState();
+    }
+
+    updateSubmitState() {
+        if (!this.hasSubmitButtonTarget || 'true' === this.element.dataset.submitting) {
+            return;
+        }
+
+        const hasSubject = !this.hasSubjectTarget || '' !== this.subjectTarget.value;
+        const creatingCourse = hasSubject && (
+            this.courseTarget.value === this.createCourseValue
+            || 0 === this.availableCourseCount()
+        );
+
+        this.courseTarget.required = hasSubject;
+        if (this.hasNewCourseTitleTarget) {
+            this.newCourseTitleTarget.required = creatingCourse;
+        }
+
+        this.submitButtonTarget.disabled = !this.element.checkValidity();
+    }
+
+    startSubmission(event) {
+        if (!this.hasSubmitButtonTarget) {
+            return;
+        }
+
+        if (!this.element.checkValidity()) {
+            event.preventDefault();
+            this.updateSubmitState();
+
+            return;
+        }
+
+        this.element.dataset.submitting = 'true';
+        this.element.setAttribute('aria-busy', 'true');
+        this.submitLabelTarget.textContent = this.submitLabelTarget.dataset.loadingLabel;
+        this.loadingStatusTarget.textContent = this.submitLabelTarget.textContent;
+        this.spinnerTarget.hidden = false;
+
+        for (const button of this.element.querySelectorAll('button, input[type="submit"]')) {
+            button.dataset.disabledBeforeSubmit = String(button.disabled);
+            button.disabled = true;
+        }
+    }
+
+    resetSubmissionState() {
+        if (!this.hasSubmitButtonTarget) {
+            return;
+        }
+
+        this.element.dataset.submitting = 'false';
+        this.element.setAttribute('aria-busy', 'false');
+        this.submitLabelTarget.textContent = this.submitLabelTarget.dataset.defaultLabel;
+        this.loadingStatusTarget.textContent = '';
+        this.spinnerTarget.hidden = true;
+
+        for (const button of this.element.querySelectorAll('button, input[type="submit"]')) {
+            if (undefined !== button.dataset.disabledBeforeSubmit) {
+                button.disabled = 'true' === button.dataset.disabledBeforeSubmit;
+                delete button.dataset.disabledBeforeSubmit;
+            }
+        }
+
+        this.updateSubmitState();
     }
 
     availableCourseCount() {

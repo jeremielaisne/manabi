@@ -25,24 +25,32 @@
                 currentPath: app.request.pathinfo
             } %}
 
-            <div class="sidebar-footer">
-                <span class="avatar">J</span>
-                <div>
-                    <strong>{{ 'layout.workspace'|trans }}</strong>
-                    <small>{% if is_granted('ROLE_ADMIN') %}{{ 'layout.administrator'|trans }}{% else %}{{ 'layout.signed_in'|trans }}{% endif %}</small>
-                </div>
-                <form method="post" action="{{ path('app_logout') }}" class="logout-form">
-                    <input type="hidden" name="_csrf_token" data-controller="csrf-protection" value="{{ csrf_token('logout') }}">
-                    <button type="submit" class="logout-button">{{ 'layout.logout'|trans }}</button>
-                </form>
-            </div>
         </aside>
 
         <main class="main-content">
             <header class="topbar">
                 <span>{{ 'layout.learning_space'|trans }}</span>
-                {% include 'partials/_locale_switcher.html.twig' with {returnTo: app.request.pathInfo} %}
-                <span class="topbar-icon">✦</span>
+                <div class="topbar-actions">
+                    {% include 'partials/_locale_switcher.html.twig' with {returnTo: app.request.pathInfo} %}
+                    <details class="account-dropdown">
+                        <summary class="account-dropdown-trigger" aria-label="{{ 'layout.account'|trans }}">
+                            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm0 2c-4.42 0-8 2.24-8 5v1h16v-1c0-2.76-3.58-5-8-5Z"/>
+                            </svg>
+                            <span>{{ 'layout.account'|trans }}</span>
+                        </summary>
+                        <div class="account-dropdown-menu">
+                            {% if is_granted('ROLE_ADMIN') %}
+                                <a href="{{ path('app_dashboard') }}">{{ 'layout.administrator_space'|trans }}</a>
+                                <hr>
+                            {% endif %}
+                            <form method="post" action="{{ path('app_logout') }}" class="account-logout-form">
+                                <input type="hidden" name="_csrf_token" data-controller="csrf-protection" value="{{ csrf_token('logout') }}">
+                                <button type="submit">{{ 'layout.logout'|trans }}</button>
+                            </form>
+                        </div>
+                    </details>
+                </div>
             </header>
 
             <div class="page-content">

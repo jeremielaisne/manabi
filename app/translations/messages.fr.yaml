@@ -13,9 +13,8 @@ navigation:
 
 layout:
     brand_home: "Accueil Manabi"
-    workspace: "Mon espace"
-    administrator: "Administrateur"
-    signed_in: "Compte connecté"
+    account: "Mon compte"
+    administrator_space: "Mon espace Administrateur"
     logout: "Déconnexion"
     learning_space: "Mon espace d’apprentissage"
 
@@ -204,6 +203,7 @@ lesson_generation:
         intermediate: "Intermédiaire"
         advanced: "Avancé"
     generate: "Générer la leçon"
+    generating: "Génération en cours…"
     cancel: "Annuler"
     generating_notice: "La leçon sera prévisualisée avant son enregistrement."
     preview_title: "Prévisualisation de la leçon - Manabi"
@@ -252,7 +252,6 @@ lesson_generation:
 flash:
     course_has_lessons: "Ce cours contient des leçons. Déplacez-les ou supprimez-les avant de supprimer le cours."
     course_deleted: "Le cours a été supprimé."
-    lesson_has_exercises: "Cette leçon contient des exercices. Déplacez-les ou supprimez-les avant de supprimer la leçon."
     lesson_deleted: "La leçon a été supprimée."
     subject_has_courses: "Cette matière contient des cours. Déplacez-les ou supprimez-les avant de supprimer la matière."
     subject_deleted: "La matière a été supprimée."

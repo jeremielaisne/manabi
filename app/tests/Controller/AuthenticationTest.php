@@ -211,6 +211,10 @@ final class AuthenticationTest extends WebTestCase
         $this->client->request('GET', '/');
 
         self::assertResponseIsSuccessful();
+        self::assertSelectorExists('details.account-dropdown');
+        self::assertSelectorTextContains('details.account-dropdown', 'Mon compte');
+        self::assertSelectorTextContains('.account-dropdown-menu', 'Mon espace Administrateur');
+        self::assertSelectorExists('.account-dropdown-menu hr');
         $logoutToken = $this->client->getCrawler()->filter('form[action="/logout"] input[name="_csrf_token"]')->attr('value');
         self::assertNotSame('', $logoutToken);
 

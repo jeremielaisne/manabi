@@ -2,29 +2,25 @@
     .sidebar {
         position: static;
         width: 100%;
-        padding: 15px 20px;
+        padding: var(--space-4) var(--space-5);
     }
 
     .brand {
-        margin-bottom: 20px;
+        margin-bottom: var(--space-5);
     }
 
     .sidebar-navigation {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-        gap: 18px;
+        grid-template-columns: repeat(auto-fit, minmax(var(--size-navigation-column-min), 1fr));
+        gap: var(--space-5);
     }
 
     .sidebar-label {
-        margin-bottom: 8px;
+        margin-bottom: var(--space-2);
     }
 
     .nav-link {
-        padding: 10px 12px;
-    }
-
-    .sidebar-footer {
-        display: none;
+        padding: var(--space-2) var(--space-3);
     }
 
     .main-content {
@@ -32,43 +28,44 @@
     }
 
     .topbar {
-        padding: 0 20px;
+        height: auto;
+        min-height: var(--layout-topbar-height);
+        gap: var(--space-3);
+        padding: var(--space-3) var(--space-5);
+        flex-wrap: wrap;
+    }
+
+    .topbar-actions {
+        margin-left: auto;
     }
 
     .page-content {
-        padding: 30px 20px;
+        padding: var(--space-8) var(--space-5);
     }
 }
+
 @media (max-width: 600px) {
     .page-heading {
         align-items: flex-start;
         flex-direction: column;
     }
 
-    .page-heading h1 {
-        font-size: 27px;
-    }
-}
-@media (max-width: 600px) {
-    .lesson-content {
-        padding: 22px;
-    }
-
+    .page-heading h1,
     .lesson-header h1 {
-        font-size: 27px;
+        font-size: var(--font-size-mobile-heading);
     }
 
-    .lesson-navigation {
+    .lesson-content {
+        padding: var(--space-6);
+    }
+
+    .lesson-navigation,
+    .exercises-header {
+        align-items: flex-start;
         flex-direction: column;
     }
 
     .lesson-nav-next {
         margin-left: 0;
-    }
-}
-@media (max-width: 600px) {
-    .exercises-header {
-        align-items: flex-start;
-        flex-direction: column;
     }
 }

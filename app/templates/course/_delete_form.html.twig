@@ -1,4 +1,9 @@
-<form method="post" action="{{ path('app_course_delete', {'id': course.id}) }}" onsubmit="return confirm('{{ 'form.confirm_delete'|trans }}');">
+<form class="course-delete-form" method="post" action="{{ path('app_course_delete', {'id': course.id}) }}" onsubmit="return confirm('{{ 'form.confirm_delete'|trans }}');">
     <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ course.id) }}">
-    <button class="btn">{{ 'form.delete'|trans }}</button>
+    <button class="btn btn-sm alert-danger course-delete-button">
+        <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+            <path d="M5.5 1h5l.5 1H14v1H2V2h3l.5-1ZM3.5 4h9l-.7 10H4.2l-.7-10Zm2 1 .4 7h1l-.2-7h-1.2Zm3.2 0-.2 7h1l.4-7H8.7Z"/>
+        </svg>
+        {{ 'form.delete'|trans }}
+    </button>
 </form>

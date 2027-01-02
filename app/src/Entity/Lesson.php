@@ -59,7 +59,7 @@ class Lesson
     #[ORM\OneToMany(
         targetEntity: Exercise::class,
         mappedBy: 'lesson',
-        cascade: ['persist'],
+        cascade: ['persist', 'remove'],
     )]
     private Collection $exercises;
 
