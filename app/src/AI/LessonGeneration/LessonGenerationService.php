@@ -5,7 +5,6 @@ namespace App\AI\LessonGeneration;
 use App\AI\ContentGenerationException;
 use App\AI\GeminiContentGenerator;
 use App\Enum\ContentGenerationErrorCategory;
-use App\Enum\SubjectUrlSlug;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -64,9 +63,6 @@ final class LessonGenerationService
     private function instructions(LessonGenerationParameters $parameters): string
     {
         $subjectName = $parameters->subject?->getName() ?? '';
-        $isEnglish = SubjectUrlSlug::English === SubjectUrlSlug::fromDatabaseSlug($parameters->subject?->getSlug())
-            || in_array(strtolower(trim($subjectName)), ['anglais', 'english'], true);
-        $contentLanguage = $isEnglish ? 'english' : 'french';
 
         return $this->translator->trans('ai.lesson_generation.system_instruction', [
             '%title_limit%' => LessonGenerationContract::MAX_LESSON_TITLE_LENGTH,
@@ -76,7 +72,6 @@ final class LessonGenerationService
             '%summary_limit%' => LessonGenerationContract::MAX_LESSON_SUMMARY_LENGTH,
             '%subject%' => $subjectName,
             '%level%' => $this->translator->trans('lesson_generation.level.'.$parameters->level?->value, domain: 'messages'),
-            '%output_language%' => $this->translator->trans('ai.output_language.'.$contentLanguage, domain: 'messages'),
         ], 'messages');
     }
 }
