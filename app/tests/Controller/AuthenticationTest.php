@@ -2,6 +2,7 @@
 
 namespace App\Tests\Controller;
 
+use App\AI\GeminiUsageTracker;
 use App\Entity\Course;
 use App\Entity\Exercise;
 use App\Entity\LearningDomain;
@@ -107,6 +108,32 @@ final class AuthenticationTest extends WebTestCase
         $this->client->request('GET', '/login');
 
         self::assertResponseRedirects('/');
+    }
+
+    public function testDashboardShowsPersistedGeminiUsageInTheSelectedLanguage(): void
+    {
+        $this->submitLogin(self::TEST_USERNAME, self::TEST_PASSWORD);
+        $usageTracker = static::getContainer()->get(GeminiUsageTracker::class);
+        for ($call = 0; $call < 7; ++$call) {
+            $usageTracker->recordCallOrFail();
+        }
+
+        $crawler = $this->client->request('GET', '/');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('[data-gemini-daily-usage]', '7 / 20 appels utilisés');
+        self::assertSelectorTextContains('[data-gemini-daily-usage]', '13 appels restants');
+        self::assertSelectorExists('progress[max="20"][value="7"]');
+
+        $csrfToken = $crawler->filter('form.locale-switch input[name="_token"]')->attr('value');
+        $this->client->request('POST', '/locale', [
+            '_token' => $csrfToken,
+            'locale' => 'en',
+            'return_to' => '/',
+        ]);
+        self::assertResponseRedirects('/');
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('[data-gemini-daily-usage]', '7 / 20 calls used');
+        self::assertSelectorTextContains('[data-gemini-daily-usage]', '13 calls remaining');
     }
 
     public function testInvalidCredentialsShowAGenericMessage(): void

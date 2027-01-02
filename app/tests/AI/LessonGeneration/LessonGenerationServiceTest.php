@@ -4,13 +4,16 @@ namespace App\Tests\AI\LessonGeneration;
 
 use App\AI\ContentGenerationException;
 use App\AI\GeminiContentGenerator;
+use App\AI\GeminiUsageTracker;
 use App\AI\LessonGeneration\GeneratedLessonJsonValidator;
 use App\AI\LessonGeneration\LessonGenerationParameters;
 use App\AI\LessonGeneration\LessonGenerationService;
 use App\Entity\Subject;
 use App\Enum\ContentGenerationErrorCategory;
 use App\Enum\GenerationLevel;
+use App\Repository\GeminiDailyUsageRepository;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 use Symfony\Component\Translation\Loader\YamlFileLoader;
@@ -42,7 +45,7 @@ final class LessonGenerationServiceTest extends TestCase
             ], JSON_THROW_ON_ERROR));
         });
         $service = new LessonGenerationService(
-            self::generator($client, self::translator()),
+            $this->generator($client, self::translator()),
             new GeneratedLessonJsonValidator(self::translator()),
             Validation::createValidatorBuilder()->enableAttributeMapping()->getValidator(),
             self::translator()
@@ -71,7 +74,7 @@ final class LessonGenerationServiceTest extends TestCase
     {
         $client = new MockHttpClient(new MockResponse('{}'));
         $service = new LessonGenerationService(
-            self::generator($client, self::translator()),
+            $this->generator($client, self::translator()),
             new GeneratedLessonJsonValidator(self::translator()),
             Validation::createValidatorBuilder()->enableAttributeMapping()->getValidator(),
             self::translator()
@@ -102,7 +105,7 @@ final class LessonGenerationServiceTest extends TestCase
             ]],
         ], JSON_THROW_ON_ERROR)));
         $service = new LessonGenerationService(
-            self::generator($client, $translator),
+            $this->generator($client, $translator),
             new GeneratedLessonJsonValidator($translator),
             Validation::createValidatorBuilder()->enableAttributeMapping()->getValidator(),
             $translator
@@ -147,7 +150,7 @@ final class LessonGenerationServiceTest extends TestCase
             ], JSON_THROW_ON_ERROR));
         });
         $service = new LessonGenerationService(
-            self::generator($client, $translator),
+            $this->generator($client, $translator),
             new GeneratedLessonJsonValidator($translator),
             Validation::createValidatorBuilder()->enableAttributeMapping()->getValidator(),
             $translator
@@ -201,8 +204,12 @@ final class LessonGenerationServiceTest extends TestCase
         return $translator;
     }
 
-    private static function generator(MockHttpClient $client, Translator $translator): GeminiContentGenerator
+    private function generator(MockHttpClient $client, Translator $translator): GeminiContentGenerator
     {
+        $usageRepository = $this->createStub(GeminiDailyUsageRepository::class);
+        $usageRepository->method('incrementIfBelowLimit')->willReturn(true);
+        $usageTracker = new GeminiUsageTracker($usageRepository, new MockClock('2027-01-01'), $translator, 20);
+
         return new GeminiContentGenerator(
             $client,
             'test-key',
@@ -213,7 +220,8 @@ final class LessonGenerationServiceTest extends TestCase
             240,
             2_565_536,
             65_536,
-            8_000
+            8_000,
+            $usageTracker
         );
     }
 }

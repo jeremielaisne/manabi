@@ -16,6 +16,40 @@
     font-size: 16px;
 }
 
+.gemini-usage-card {
+    max-width: 560px;
+    margin-bottom: 28px;
+    padding: 24px;
+    background: #ffffff;
+    border: 1px solid #e8edf2;
+    border-radius: 16px;
+}
+
+.gemini-usage-card h2 {
+    margin: 0 0 16px;
+    color: #263445;
+    font-size: 18px;
+}
+
+.gemini-usage-count {
+    margin-bottom: 12px;
+    color: #3c5065;
+    font-weight: 600;
+}
+
+.gemini-usage-progress {
+    display: block;
+    width: 100%;
+    height: 12px;
+    accent-color: #2868ad;
+}
+
+.gemini-usage-remaining {
+    margin: 12px 0 0;
+    color: #7b8794;
+    font-size: 14px;
+}
+
 /* Domain grid */
 
 .domains-grid {

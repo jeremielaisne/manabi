@@ -7,4 +7,26 @@
         <h1>{{ 'dashboard.heading'|trans }}</h1>
         <p>{{ 'dashboard.introduction'|trans }}</p>
     </div>
+
+    <section class="gemini-usage-card" data-gemini-daily-usage aria-labelledby="gemini-usage-title">
+        <h2 id="gemini-usage-title">{{ 'dashboard.gemini_usage.title'|trans }}</h2>
+        <p class="gemini-usage-count">
+            {{ 'dashboard.gemini_usage.calls_used'|trans({
+                '%used%': gemini_usage.calls,
+                '%limit%': gemini_usage.limit
+            }) }}
+        </p>
+        <progress
+            class="gemini-usage-progress"
+            max="{{ gemini_usage.limit }}"
+            value="{{ gemini_usage.progress_value }}"
+            aria-label="{{ 'dashboard.gemini_usage.progress_label'|trans({
+                '%used%': gemini_usage.calls,
+                '%limit%': gemini_usage.limit
+            }) }}"
+        ></progress>
+        <p class="gemini-usage-remaining">
+            {{ 'dashboard.gemini_usage.remaining'|trans({'%count%': gemini_usage.remaining}) }}
+        </p>
+    </section>
 {% endblock %}

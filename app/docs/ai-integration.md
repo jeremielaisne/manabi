@@ -40,8 +40,11 @@ Les paramètres techniques ont des valeurs par défaut non secrètes dans `app/.
 | `GEMINI_MAX_RESPONSE_BYTES` | `2565536` | Taille maximale de la réponse de succès |
 | `GEMINI_MAX_ERROR_RESPONSE_BYTES` | `65536` | Taille maximale lue pour une réponse d’erreur |
 | `GEMINI_MAX_OUTPUT_TOKENS` | `8000` | Nombre maximal de jetons demandé |
+| `GEMINI_DAILY_LIMIT` | `20` | Nombre maximal d’appels autorisés par jour |
 
 Symfony injecte ces valeurs dans `GeminiContentGenerator` et convertit les paramètres numériques en entiers. La clé réelle `GEMINI_API_KEY` ne doit être définie que dans `app/.env.local`, l’environnement ou un gestionnaire de secrets; ne jamais l’ajouter au `.env` versionné.
+
+Chaque requête autorisée réserve atomiquement un appel avant l’envoi HTTP. Les échecs du fournisseur et les réponses invalides restent comptabilisés. La consommation est enregistrée en base par date civile `Europe/Paris`; chaque jour dispose de son propre compteur et l’historique est conservé. Une réservation refusée à la limite ne déclenche aucune requête Gemini. La migration Doctrine crée la table `gemini_daily_usage`; elle doit être appliquée après revue avec la procédure de migration décrite dans le guide de développement.
 
 L’application utilise l’API REST `POST /v1beta/models/{model}:generateContent`. Elle envoie les règles pédagogiques comme `systemInstruction`, les paramètres comme contenu utilisateur et demande `application/json` via `generationConfig.responseMimeType`. Elle ne transmet pas de JSON Schema à Gemini : le contrat est vérifié localement. Aucun nouvel essai automatique n’est effectué.
 

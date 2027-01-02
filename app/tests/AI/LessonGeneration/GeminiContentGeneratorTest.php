@@ -4,9 +4,12 @@ namespace App\Tests\AI\LessonGeneration;
 
 use App\AI\ContentGenerationException;
 use App\AI\GeminiContentGenerator;
+use App\AI\GeminiUsageTracker;
 use App\Enum\ContentGenerationErrorCategory;
+use App\Repository\GeminiDailyUsageRepository;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Component\HttpClient\Exception\TransportException;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
@@ -87,6 +90,27 @@ final class GeminiContentGeneratorTest extends TestCase
             self::fail('Expected missing API key to be rejected.');
         } catch (ContentGenerationException $exception) {
             self::assertStringContainsString('GEMINI_API_KEY', $exception->getMessage());
+        }
+
+        self::assertSame(0, $httpClient->getRequestsCount());
+    }
+
+    public function testDailyLimitRefusalDoesNotMakeAnHttpRequest(): void
+    {
+        $translator = self::translator('en');
+        $usageRepository = $this->createMock(GeminiDailyUsageRepository::class);
+        $usageRepository->expects(self::once())
+            ->method('incrementIfBelowLimit')
+            ->willReturn(false);
+        $usageTracker = new GeminiUsageTracker($usageRepository, new MockClock('2027-01-01'), $translator, 20);
+        $httpClient = new MockHttpClient(new MockResponse(self::responseBody('{}')));
+
+        try {
+            $this->apiClient($httpClient, translator: $translator, usageTracker: $usageTracker)->generate('rules', 'input');
+            self::fail('The daily limit should reject the call.');
+        } catch (ContentGenerationException $exception) {
+            self::assertSame(ContentGenerationErrorCategory::DailyLimitReached, $exception->category);
+            self::assertSame('The daily limit of 20 Gemini calls has been reached. Try again tomorrow.', $exception->getMessage());
         }
 
         self::assertSame(0, $httpClient->getRequestsCount());
@@ -307,18 +331,27 @@ final class GeminiContentGeneratorTest extends TestCase
         int $maxResponseBytes = self::TEST_MAX_RESPONSE_BYTES,
         int $maxErrorResponseBytes = self::TEST_MAX_ERROR_RESPONSE_BYTES,
         int $maxOutputTokens = self::TEST_MAX_OUTPUT_TOKENS,
+        ?GeminiUsageTracker $usageTracker = null,
     ): GeminiContentGenerator {
+        $translator ??= self::translator();
+        if (null === $usageTracker) {
+            $usageRepository = $this->createStub(GeminiDailyUsageRepository::class);
+            $usageRepository->method('incrementIfBelowLimit')->willReturn(true);
+            $usageTracker = new GeminiUsageTracker($usageRepository, new MockClock('2027-01-01'), $translator, 20);
+        }
+
         return new GeminiContentGenerator(
             $httpClient,
             $apiKey,
             $model,
-            $translator ?? self::translator(),
+            $translator,
             $apiBaseUrl,
             $timeout,
             $maxDuration,
             $maxResponseBytes,
             $maxErrorResponseBytes,
-            $maxOutputTokens
+            $maxOutputTokens,
+            $usageTracker
         );
     }
 

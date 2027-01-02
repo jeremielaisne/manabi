@@ -32,6 +32,11 @@ dashboard:
     title: "Home - Manabi"
     heading: "Welcome to Manabi 👋"
     introduction: "What would you like to learn today?"
+    gemini_usage:
+        title: "Gemini usage today"
+        calls_used: "%used% / %limit% calls used"
+        remaining: "%count% calls remaining"
+        progress_label: "%used% Gemini calls used out of %limit% today"
 
 learning_space:
     title_suffix: "Manabi"
@@ -270,5 +275,6 @@ ai:
         generation_interrupted: "The AI provider interrupted generation before completing the content."
         authentication: "The AI provider rejected authentication. Check the server configuration."
         quota: "The AI provider limit or quota has been reached. Try again later."
+        daily_limit_reached: "The daily limit of %limit% Gemini calls has been reached. Try again tomorrow."
         temporary: "The AI provider is experiencing a temporary issue. Try again later."
         request_rejected: "The AI provider did not accept the generation request."

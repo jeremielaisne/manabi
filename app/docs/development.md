@@ -93,6 +93,7 @@ The current domain hierarchy is `LearningDomain → Subject → Course → Lesso
 - **Twig templates** in `app/templates/` render pages and reusable form fragments. `base.html.twig` provides the shared layout.
 - **Stimulus controllers** in `app/assets/controllers/` implement the current browser interactions, including the exercise choice interaction.
 - **Enums** represent closed values such as generation levels, error categories, supported interface locales, and the English URL-to-database subject slug mapping.
+- **Gemini usage tracking** stores one daily record per `Europe/Paris` date in `GeminiDailyUsage`; `GeminiDailyUsageRepository` uses a conditional atomic upsert and `GeminiUsageTracker` applies the shared daily limit.
 - **Locale session subscriber** restores the supported `fr` or `en` locale from the session without adding locale prefixes to technical URLs.
 - **Assets** are managed by Symfony AssetMapper from `app/assets/`.
 - **Fixtures** in `app/src/DataFixtures/` provide initial learning domains and subjects. Loading fixtures may purge existing data.
@@ -172,7 +173,15 @@ The application has form-based authentication configured. Review `config/package
 
 Do not commit real secrets or credentials. Keep local overrides in ignored files such as `app/.env.local` or `app/.env.dev.local`. The committed `app/.env` value for `APP_SECRET` is a placeholder.
 
-Gemini configuration uses `GEMINI_API_KEY` and `GEMINI_MODEL`. The tracked `app/.env` provides empty placeholders for these two values and non-secret defaults for the API URL, timeouts, response byte limits, and output-token limit (`GEMINI_API_BASE_URL`, `GEMINI_TIMEOUT`, `GEMINI_MAX_DURATION`, `GEMINI_MAX_RESPONSE_BYTES`, `GEMINI_MAX_ERROR_RESPONSE_BYTES`, `GEMINI_MAX_OUTPUT_TOKENS`). These operational values can be overridden through the process environment or ignored `app/.env.local`.
+Gemini configuration uses `GEMINI_API_KEY` and `GEMINI_MODEL`. The tracked `app/.env` provides empty placeholders for these two values and non-secret defaults for the API URL, timeouts, response byte limits, output-token limit, and daily call limit (`GEMINI_API_BASE_URL`, `GEMINI_TIMEOUT`, `GEMINI_MAX_DURATION`, `GEMINI_MAX_RESPONSE_BYTES`, `GEMINI_MAX_ERROR_RESPONSE_BYTES`, `GEMINI_MAX_OUTPUT_TOKENS`, `GEMINI_DAILY_LIMIT`). These values can be overridden through the process environment or ignored `app/.env.local`.
+
+The daily limit defaults to 20 calls. The counter is persisted rather than stored in the session, reserves calls immediately before the Gemini HTTP request, counts failed requests, and automatically uses the `Europe/Paris` calendar date. Apply the new migration from the repository root after reviewing it:
+
+```bash
+docker compose -f compose.yaml exec php php bin/console doctrine:migrations:migrate --no-interaction
+```
+
+Do not run this command against a production database without the usual backup and migration review.
 
 Create a key in Google AI Studio and copy the exact ID of the chosen available model into ignored `app/.env.local`:
 

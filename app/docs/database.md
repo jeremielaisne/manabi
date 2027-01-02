@@ -259,7 +259,13 @@ docker compose -f compose.yaml exec php php bin/console doctrine:fixtures:load
 
 **Warning:** This command normally purges existing database data before loading fixtures. Do not run it against data you want to preserve.
 
-## 8. Future Database Improvements
+## 8. Gemini Daily Usage
+
+`gemini_daily_usage` stores one row per calendar day, keyed by the `Europe/Paris` date. Its `call_count` is incremented by one atomic conditional upsert, so concurrent requests cannot reserve more calls than the configured `GEMINI_DAILY_LIMIT`. Rows for previous dates are retained for future usage history. Calls are recorded before sending the provider request, including requests that later fail.
+
+The table is created by the Gemini usage migration. Apply it using the migration instructions above; do not reset or seed the database to create it.
+
+## 9. Future Database Improvements
 
 Potential future additions include:
 

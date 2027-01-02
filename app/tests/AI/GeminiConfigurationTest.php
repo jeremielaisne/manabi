@@ -20,5 +20,6 @@ final class GeminiConfigurationTest extends TestCase
         self::assertSame('2565536', $environment['GEMINI_MAX_RESPONSE_BYTES']);
         self::assertSame('65536', $environment['GEMINI_MAX_ERROR_RESPONSE_BYTES']);
         self::assertSame('8000', $environment['GEMINI_MAX_OUTPUT_TOKENS']);
+        self::assertSame('20', $environment['GEMINI_DAILY_LIMIT']);
     }
 }

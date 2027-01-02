@@ -32,6 +32,11 @@ dashboard:
     title: "Accueil - Manabi"
     heading: "Bienvenue sur Manabi 👋"
     introduction: "Que souhaites-tu apprendre aujourd’hui ?"
+    gemini_usage:
+        title: "Consommation Gemini aujourd’hui"
+        calls_used: "%used% / %limit% appels utilisés"
+        remaining: "%count% appels restants"
+        progress_label: "%used% appels Gemini utilisés sur %limit% aujourd’hui"
 
 learning_space:
     title_suffix: "Manabi"
@@ -270,5 +275,6 @@ ai:
         generation_interrupted: "Le fournisseur IA a interrompu la génération avant de terminer le contenu."
         authentication: "Le fournisseur IA a refusé l’authentification. Vérifiez la configuration côté serveur."
         quota: "La limite ou le quota du fournisseur IA est atteint. Réessayez plus tard."
+        daily_limit_reached: "La limite quotidienne de %limit% appels Gemini est atteinte. Réessayez demain."
         temporary: "Le fournisseur IA rencontre un problème temporaire. Réessayez plus tard."
         request_rejected: "Le fournisseur IA n’a pas accepté la demande de génération."

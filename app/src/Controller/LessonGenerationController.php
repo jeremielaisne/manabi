@@ -86,7 +86,9 @@ final class LessonGenerationController extends AbstractController
                 }
 
                 $logger->error('La génération de leçon a échoué.', $context + ['technical_message' => $exception->getMessage()]);
-                $generationError = $translator->trans('lesson_generation.error.generic', domain: 'messages');
+                $generationError = ContentGenerationErrorCategory::DailyLimitReached === $exception->category
+                    ? $exception->getMessage()
+                    : $translator->trans('lesson_generation.error.generic', domain: 'messages');
             } catch (\Throwable $exception) {
                 $logger->error('La génération de leçon a échoué de manière inattendue.', [
                     'category' => ContentGenerationErrorCategory::Unexpected->value,

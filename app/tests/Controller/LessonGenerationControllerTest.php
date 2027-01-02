@@ -3,6 +3,7 @@
 namespace App\Tests\Controller;
 
 use App\AI\GeminiContentGenerator;
+use App\AI\GeminiUsageTracker;
 use App\Entity\Course;
 use App\Entity\LearningDomain;
 use App\Entity\Lesson;
@@ -102,6 +103,32 @@ final class LessonGenerationControllerTest extends WebTestCase
             sprintf('select[name="lesson_generation_parameters[subject]"] option[value="%d"]', $this->subject->getId()),
             'Anglais'
         );
+    }
+
+    public function testDailyGeminiLimitIsShownAsATranslatedErrorWithoutSendingARequest(): void
+    {
+        $this->loginAsAdministrator();
+        $usageTracker = static::getContainer()->get(GeminiUsageTracker::class);
+        for ($call = 0; $call < 20; ++$call) {
+            $usageTracker->recordCallOrFail();
+        }
+
+        $this->installGeneratedResponse();
+        $crawler = $this->client->request('GET', '/admin/lesson-generation');
+        $form = $crawler->selectButton('Générer la leçon')->form([
+            'lesson_generation_parameters[subject]' => (string) $this->subject->getId(),
+            'lesson_generation_parameters[theme]' => 'Le prétérit',
+            'lesson_generation_parameters[level]' => 'beginner',
+        ]);
+        $this->client->submit($form);
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains(
+            '[role="alert"]',
+            'La limite quotidienne de 20 appels Gemini est atteinte. Réessayez demain.'
+        );
+        self::assertSame(0, $this->providerRequestCount);
+        self::assertSame(20, $usageTracker->getTodayCallCount());
     }
 
     public function testGeneratedLessonCanBeReviewedAndSavedIntoTheOnlyExistingCourse(): void
@@ -263,7 +290,8 @@ final class LessonGenerationControllerTest extends WebTestCase
 
                 return new MockResponse($responseBody);
             }), 'test-key', 'test-model', static::getContainer()->get(TranslatorInterface::class),
-                'https://generativelanguage.googleapis.com/v1beta/models/', 180, 240, 2_565_536, 65_536, 8_000)
+                'https://generativelanguage.googleapis.com/v1beta/models/', 180, 240, 2_565_536, 65_536, 8_000,
+                static::getContainer()->get(GeminiUsageTracker::class))
         );
     }
 

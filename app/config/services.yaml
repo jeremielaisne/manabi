@@ -35,3 +35,7 @@ services:
             $maxResponseBytes: '%env(int:GEMINI_MAX_RESPONSE_BYTES)%'
             $maxErrorResponseBytes: '%env(int:GEMINI_MAX_ERROR_RESPONSE_BYTES)%'
             $maxOutputTokens: '%env(int:GEMINI_MAX_OUTPUT_TOKENS)%'
+
+    App\AI\GeminiUsageTracker:
+        arguments:
+            $dailyLimit: '%env(int:GEMINI_DAILY_LIMIT)%'

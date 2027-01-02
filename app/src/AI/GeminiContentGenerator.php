@@ -21,6 +21,7 @@ final class GeminiContentGenerator
         private readonly int $maxResponseBytes,
         private readonly int $maxErrorResponseBytes,
         private readonly int $maxOutputTokens,
+        private readonly GeminiUsageTracker $usageTracker,
     ) {
     }
 
@@ -33,6 +34,8 @@ final class GeminiContentGenerator
         if ('' === trim($this->model)) {
             throw new ContentGenerationException($this->translator->trans('ai.error.model_missing', domain: 'messages'), ContentGenerationErrorCategory::Configuration);
         }
+
+        $this->usageTracker->recordCallOrFail();
 
         try {
             $response = $this->httpClient->request('POST', $this->apiBaseUrl.rawurlencode(trim($this->model)).':generateContent', [

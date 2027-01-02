@@ -140,6 +140,8 @@ src/
 
 Les enums PHP du projet sont regroupées dans `src/Enum/` sous le namespace `App\Enum`. Elles représentent notamment les niveaux et catégories d’erreur de génération, ainsi que les slugs techniques des matières.
 
+Le suivi des appels Gemini repose sur l’entité `GeminiDailyUsage`, son repository et le service dédié `GeminiUsageTracker`. Le générateur commun réserve un appel via une opération SQL atomique, tandis que le tableau de bord lit le compteur du jour.
+
 ### Controllers
 
 Controllers handle HTTP requests and coordinate application operations.
@@ -202,6 +204,8 @@ The authenticated `/admin/lesson-generation` form calls the service after parame
 Provider-specific HTTP concerns remain outside entities, and all provider output and user edits are validated locally. No new Doctrine entity was needed for this lesson-generation flow.
 
 Gemini's API URL, timeouts, response byte limits, and output-token limit are configured through environment variables with committed non-secret defaults in `app/.env`. Symfony injects these values into `GeminiContentGenerator`; `GEMINI_API_KEY` is supplied only by local or deployment secret configuration.
+
+The shared generator reserves a daily call in `gemini_daily_usage` immediately before its HTTP request. A single conditional database upsert enforces the configured limit atomically, including concurrent requests. Daily records use the `Europe/Paris` calendar date and remain available for future usage history. The home dashboard displays only the current day's persisted count, limit, and remaining calls.
 
 The longer-term direction includes an AI tutor, learning-result analysis, identification of difficulties, and personalized revision. Those capabilities are not implemented and should be introduced incrementally when their workflows are defined.
 
