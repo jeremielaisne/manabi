@@ -1,0 +1,17 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'course.new_title'|trans }}{% endblock %}
+
+{% block body %}
+    <h1>{{ 'course.new_title'|trans }}</h1>
+
+    {{ form_start(form) }}
+        {{ form_errors(form) }}
+        {{ form_row(form.subject) }}
+        {{ form_row(form.title) }}
+        {{ form_row(form.description) }}
+        <button class="btn">{{ 'course.create'|trans }}</button>
+    {{ form_end(form) }}
+
+    <a href="{{ path('app_course_index') }}">{{ 'course.back_to_list'|trans }}</a>
+{% endblock %}

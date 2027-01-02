@@ -2,6 +2,7 @@
 
 namespace App\AI\LessonGeneration;
 
+use App\Entity\Course;
 use App\Entity\Subject;
 use App\Enum\GenerationLevel;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -20,6 +21,10 @@ final class LessonGenerationParameters
         public ?string $theme = null,
         #[Assert\NotNull]
         public ?GenerationLevel $level = null,
+        public ?Course $course = null,
+        public bool $createNewCourse = false,
+        #[Assert\Length(max: 150)]
+        public ?string $newCourseTitle = null,
     ) {
     }
 }

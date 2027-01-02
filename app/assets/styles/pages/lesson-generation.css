@@ -25,6 +25,15 @@
     min-width: 0;
 }
 
+.generation-form-grid > [hidden] {
+    display: none;
+}
+
+.generation-form input[type="checkbox"] {
+    width: auto;
+    min-height: auto;
+}
+
 .generation-form label {
     display: block;
     margin-bottom: 8px;

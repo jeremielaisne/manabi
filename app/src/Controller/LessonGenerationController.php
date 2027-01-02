@@ -13,6 +13,7 @@ use App\Entity\Subject;
 use App\Enum\ContentGenerationErrorCategory;
 use App\Enum\GenerationLevel;
 use App\Enum\SubjectUrlSlug;
+use App\Factory\CourseFactory;
 use App\Form\GeneratedLessonEditType;
 use App\Form\LessonGenerationParametersType;
 use App\Repository\CourseRepository;
@@ -45,56 +46,63 @@ final class LessonGenerationController extends AbstractController
         $generationError = null;
 
         if ($form->isSubmitted() && $form->isValid()) {
-            try {
-                $parameters = $form->getData();
-                $generatedData = $generationService->generate($parameters);
-                $subjectId = $parameters->subject?->getId();
-                if (null === $subjectId) {
-                    throw new \LogicException('The generated lesson subject must be a persisted entity.');
-                }
+            $parameters = $form->getData();
+            $this->validateCourseSelection($form, $parameters, $translator);
 
-                $request->getSession()->set(self::PREVIEW_DRAFT_KEY, [
-                    'subject_id' => $subjectId,
-                    'theme' => $parameters->theme,
-                    'level' => $parameters->level?->value,
-                    'data' => $generatedData,
-                ]);
+            if ($form->isValid()) {
+                try {
+                    $generatedData = $generationService->generate($parameters);
+                    $subjectId = $parameters->subject?->getId();
+                    if (null === $subjectId) {
+                        throw new \LogicException('The generated lesson subject must be a persisted entity.');
+                    }
 
-                return $this->redirectToRoute('app_lesson_generation_preview');
-            } catch (ContentGenerationException $exception) {
-                $context = [
-                    'category' => $exception->category->value,
-                    'exception_class' => $exception::class,
-                ];
-                if (null !== $exception->httpStatus) {
-                    $context['http_status'] = $exception->httpStatus;
-                }
-                if (null !== $exception->providerErrorStatus) {
-                    $context['provider_error_status'] = $exception->providerErrorStatus;
-                }
-                if (null !== $exception->providerErrorCode) {
-                    $context['provider_error_code'] = $exception->providerErrorCode;
-                }
-                if (null !== $exception->jsonDecodeFailure) {
-                    $context['json_decode_failure'] = $exception->jsonDecodeFailure;
-                }
-                if (null !== $exception->jsonErrorCode) {
-                    $context['json_error_code'] = $exception->jsonErrorCode;
-                }
-                if (null !== $exception->getPrevious()) {
-                    $context['previous_exception_class'] = $exception->getPrevious()::class;
-                }
+                    $request->getSession()->set(self::PREVIEW_DRAFT_KEY, [
+                        'subject_id' => $subjectId,
+                        'course_id' => $parameters->course?->getId(),
+                        'create_new_course' => $parameters->createNewCourse,
+                        'new_course_title' => $parameters->createNewCourse ? trim($parameters->newCourseTitle ?? '') : null,
+                        'theme' => $parameters->theme,
+                        'level' => $parameters->level?->value,
+                        'data' => $generatedData,
+                    ]);
 
-                $logger->error('La génération de leçon a échoué.', $context + ['technical_message' => $exception->getMessage()]);
-                $generationError = ContentGenerationErrorCategory::DailyLimitReached === $exception->category
-                    ? $exception->getMessage()
-                    : $translator->trans('lesson_generation.error.generic', domain: 'messages');
-            } catch (\Throwable $exception) {
-                $logger->error('La génération de leçon a échoué de manière inattendue.', [
-                    'category' => ContentGenerationErrorCategory::Unexpected->value,
-                    'exception_class' => $exception::class,
-                ]);
-                $generationError = $translator->trans('lesson_generation.error.generic', domain: 'messages');
+                    return $this->redirectToRoute('app_lesson_generation_preview');
+                } catch (ContentGenerationException $exception) {
+                    $context = [
+                        'category' => $exception->category->value,
+                        'exception_class' => $exception::class,
+                    ];
+                    if (null !== $exception->httpStatus) {
+                        $context['http_status'] = $exception->httpStatus;
+                    }
+                    if (null !== $exception->providerErrorStatus) {
+                        $context['provider_error_status'] = $exception->providerErrorStatus;
+                    }
+                    if (null !== $exception->providerErrorCode) {
+                        $context['provider_error_code'] = $exception->providerErrorCode;
+                    }
+                    if (null !== $exception->jsonDecodeFailure) {
+                        $context['json_decode_failure'] = $exception->jsonDecodeFailure;
+                    }
+                    if (null !== $exception->jsonErrorCode) {
+                        $context['json_error_code'] = $exception->jsonErrorCode;
+                    }
+                    if (null !== $exception->getPrevious()) {
+                        $context['previous_exception_class'] = $exception->getPrevious()::class;
+                    }
+
+                    $logger->error('La génération de leçon a échoué.', $context + ['technical_message' => $exception->getMessage()]);
+                    $generationError = ContentGenerationErrorCategory::DailyLimitReached === $exception->category
+                        ? $exception->getMessage()
+                        : $translator->trans('lesson_generation.error.generic', domain: 'messages');
+                } catch (\Throwable $exception) {
+                    $logger->error('La génération de leçon a échoué de manière inattendue.', [
+                        'category' => ContentGenerationErrorCategory::Unexpected->value,
+                        'exception_class' => $exception::class,
+                    ]);
+                    $generationError = $translator->trans('lesson_generation.error.generic', domain: 'messages');
+                }
             }
         }
 
@@ -111,6 +119,7 @@ final class LessonGenerationController extends AbstractController
         CourseRepository $courseRepository,
         GeneratedLessonFactory $lessonFactory,
         GeneratedLessonJsonValidator $jsonValidator,
+        CourseFactory $courseFactory,
         EntityManagerInterface $entityManager,
         ValidatorInterface $validator,
         TranslatorInterface $translator,
@@ -153,7 +162,12 @@ final class LessonGenerationController extends AbstractController
         $selectedCourse = $this->draftCourse($draft, $courses);
         $editForm = $this->createForm(
             GeneratedLessonEditType::class,
-            $this->toEditFormData($data['lesson'], $selectedCourse),
+            $this->toEditFormData(
+                $data['lesson'],
+                $selectedCourse,
+                true === ($draft['create_new_course'] ?? false),
+                is_string($draft['new_course_title'] ?? null) ? $draft['new_course_title'] : null,
+            ),
             ['courses' => $courses]
         );
         $editForm->handleRequest($request);
@@ -171,11 +185,15 @@ final class LessonGenerationController extends AbstractController
 
                     $saveButton = $editForm->get('save');
                     if ($saveButton instanceof SubmitButton && $saveButton->isClicked()) {
-                        $course = $this->targetCourse($subject, $courses, $editData, $translator);
+                        $course = $this->targetCourse($subject, $editData, $courseFactory);
                         if (null === $course) {
-                            $editForm->get('course')->addError(new FormError(
-                                $translator->trans('lesson_generation.course_required', domain: 'messages')
-                            ));
+                            $errorField = true === ($editData['create_new_course'] ?? false)
+                                ? 'new_course_title'
+                                : 'course';
+                            $errorKey = 'new_course_title' === $errorField
+                                ? 'lesson_generation.new_course_title_required'
+                                : 'lesson_generation.course_required';
+                            $editForm->get($errorField)->addError(new FormError($translator->trans($errorKey, domain: 'messages')));
                             $statusCode = Response::HTTP_UNPROCESSABLE_ENTITY;
                         } else {
                             if (null === $course->getId()) {
@@ -201,10 +219,19 @@ final class LessonGenerationController extends AbstractController
                     } else {
                         $draft['data'] = $editedData;
                         $draftCourse = $editData['course'] ?? null;
-                        if ($draftCourse instanceof Course && null !== $draftCourse->getId()) {
+                        $createNewCourse = true === ($editData['create_new_course'] ?? false);
+                        $draft['create_new_course'] = $createNewCourse;
+                        if ($createNewCourse) {
+                            unset($draft['course_id']);
+                            $draft['new_course_title'] = is_string($editData['new_course_title'] ?? null)
+                                ? trim($editData['new_course_title'])
+                                : '';
+                        } elseif ($draftCourse instanceof Course && null !== $draftCourse->getId()) {
                             $draft['course_id'] = $draftCourse->getId();
+                            unset($draft['new_course_title']);
                         } else {
                             unset($draft['course_id']);
+                            unset($draft['new_course_title']);
                         }
                         $request->getSession()->set(self::PREVIEW_DRAFT_KEY, $draft);
 
@@ -242,13 +269,47 @@ final class LessonGenerationController extends AbstractController
         return $this->redirectToRoute('app_lesson_generation');
     }
 
+    private function validateCourseSelection(
+        \Symfony\Component\Form\FormInterface $form,
+        LessonGenerationParameters $parameters,
+        TranslatorInterface $translator,
+    ): void {
+        if ($parameters->createNewCourse) {
+            if (null === $parameters->newCourseTitle || '' === trim($parameters->newCourseTitle)) {
+                $form->get('newCourseTitle')->addError(new FormError(
+                    $translator->trans('lesson_generation.new_course_title_required', domain: 'messages')
+                ));
+            }
+
+            return;
+        }
+
+        if (null === $parameters->course) {
+            $form->get('course')->addError(new FormError(
+                $translator->trans('lesson_generation.validation.course_required', domain: 'messages')
+            ));
+
+            return;
+        }
+
+        if (null !== $parameters->subject && $parameters->course->getSubject() !== $parameters->subject) {
+            $form->get('course')->addError(new FormError(
+                $translator->trans('lesson_generation.course_subject_mismatch', domain: 'messages')
+            ));
+        }
+    }
+
     /**
      * @param GeneratedLessonData $data
      *
      * @return array<string, mixed>
      */
-    private function toEditFormData(array $data, ?Course $selectedCourse): array
-    {
+    private function toEditFormData(
+        array $data,
+        ?Course $selectedCourse,
+        bool $createNewCourse,
+        ?string $newCourseTitle,
+    ): array {
         return [
             'title' => $data['title'],
             'introduction' => $data['introduction'],
@@ -256,6 +317,8 @@ final class LessonGenerationController extends AbstractController
             'examples' => $data['examples'],
             'summary' => $data['summary'],
             'course' => $selectedCourse,
+            'create_new_course' => $createNewCourse,
+            'new_course_title' => $newCourseTitle,
         ];
     }
 
@@ -276,34 +339,22 @@ final class LessonGenerationController extends AbstractController
     }
 
     /**
-     * @param list<Course>         $courses
      * @param array<string, mixed> $editData
      */
-    private function targetCourse(Subject $subject, array $courses, array $editData, TranslatorInterface $translator): ?Course
+    private function targetCourse(Subject $subject, array $editData, CourseFactory $courseFactory): ?Course
     {
-        if (1 === count($courses)) {
-            return $courses[0];
+        if (true === ($editData['create_new_course'] ?? false)) {
+            $title = $editData['new_course_title'] ?? null;
+            if (!is_string($title) || '' === trim($title) || mb_strlen(trim($title)) > 150) {
+                return null;
+            }
+
+            return $courseFactory->createOrReuse($subject, $title);
         }
 
-        if (count($courses) > 1) {
-            $course = $editData['course'] ?? null;
+        $course = $editData['course'] ?? null;
 
-            return $course instanceof Course && $course->getSubject() === $subject ? $course : null;
-        }
-
-        $subjectName = $subject->getName();
-        $subjectSlug = $subject->getSlug();
-        if (null === $subjectName || null === $subjectSlug) {
-            throw new \LogicException('A persisted subject must have a name and slug.');
-        }
-
-        $course = (new Course())
-            ->setTitle($translator->trans('lesson_generation.generated_course_title', domain: 'messages'))
-            ->setSlug('generated-lessons-'.$subjectSlug)
-            ->setPosition(1);
-        $course->setSubject($subject);
-
-        return $course;
+        return $course instanceof Course && $course->getSubject() === $subject ? $course : null;
     }
 
     /**

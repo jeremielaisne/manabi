@@ -22,16 +22,16 @@ This roadmap separates implemented capabilities from work that remains. “Compl
 - [x] PHP enums grouped under `src/Enum/`.
 - [x] PHPUnit coverage, PHPStan, PHP-CS-Fixer, Symfony container lint, and Twig lint.
 
-Manual creation pages for courses, lessons, and exercises are not available. Existing content can still be edited or deleted where relevant.
+Administrators can create courses manually or during lesson generation. Courses can be edited and only empty courses can be deleted. Manual lesson and exercise creation pages are not available.
 
 ### Gemini lesson generation
 
-- [x] Authenticated `/admin/lesson-generation` page with only subject, theme, and level parameters.
+- [x] Authenticated `/admin/lesson-generation` page with subject, course choice or new course name, theme, and level.
 - [x] One-lesson JSON contract and strict server-side validation; no exercises or QCMs are generated in this flow.
 - [x] Google Gemini `generateContent` adapter using Symfony HttpClient and server-side configuration.
 - [x] Session-backed editable preview; changes are revalidated without making another Gemini request.
 - [x] Explicit administrator confirmation before saving the lesson.
-- [x] Reuse of the sole existing course, course selection when several exist, or creation of a required course container when none exists.
+- [x] Selection of an existing course or creation of a new course only when the administrator confirms the lesson preview.
 - [x] Safe handling for missing configuration, transport and HTTP errors, malformed responses, and oversized output.
 - [x] Mocked HTTP tests; automated tests do not contact Google.
 

@@ -3,7 +3,13 @@
 {% block title %}{{ 'course.index_title'|trans }}{% endblock %}
 
 {% block body %}
-    <h1>{{ 'course.index_title'|trans }}</h1>
+    <h1>
+        {{ 'course.index_title'|trans }}
+        {% if subject is not null %}— {{ subject.name }}{% endif %}
+    </h1>
+    <p>
+        <a href="{{ path('app_course_new', subject is not null ? {subject: subject.id} : {}) }}">{{ 'course.create'|trans }}</a>
+    </p>
 
     <table class="table">
         <thead>
@@ -33,7 +39,7 @@
             </tr>
         {% else %}
             <tr>
-                <td colspan="6">{{ 'form.none'|trans }}</td>
+                <td colspan="6">{{ 'course.index_empty'|trans }}</td>
             </tr>
         {% endfor %}
         </tbody>

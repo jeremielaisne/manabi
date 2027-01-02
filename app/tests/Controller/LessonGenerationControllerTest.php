@@ -91,6 +91,9 @@ final class LessonGenerationControllerTest extends WebTestCase
         self::assertSelectorTextContains('h1', 'Configurer la leçon');
         self::assertSelectorExists('form[name="lesson_generation_parameters"]');
         self::assertSelectorExists('select[name="lesson_generation_parameters[subject]"]');
+        self::assertSelectorExists('select[name="lesson_generation_parameters[course]"]');
+        self::assertSelectorExists('input[name="lesson_generation_parameters[createNewCourse]"]');
+        self::assertSelectorExists('input[name="lesson_generation_parameters[newCourseTitle]"]');
         self::assertSelectorExists('input[name="lesson_generation_parameters[theme]"]');
         self::assertSelectorExists('select[name="lesson_generation_parameters[level]"]');
         foreach (['beginner', 'intermediate', 'advanced'] as $level) {
@@ -119,6 +122,8 @@ final class LessonGenerationControllerTest extends WebTestCase
             'lesson_generation_parameters[subject]' => (string) $this->subject->getId(),
             'lesson_generation_parameters[theme]' => 'Le prétérit',
             'lesson_generation_parameters[level]' => 'beginner',
+            'lesson_generation_parameters[createNewCourse]' => '1',
+            'lesson_generation_parameters[newCourseTitle]' => 'Cours de test',
         ]);
         $this->client->submit($form);
 
@@ -134,12 +139,16 @@ final class LessonGenerationControllerTest extends WebTestCase
     public function testGeneratedLessonCanBeReviewedAndSavedIntoTheOnlyExistingCourse(): void
     {
         $course = $this->createCourse('Cours existant', 'anglais-existant');
-        $preview = $this->generatePreview();
+        $preview = $this->generatePreview($course->getId());
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('h1', 'Modifier la leçon générée');
         self::assertSelectorTextContains('[role="status"]', 'La leçon n’est pas encore enregistrée.');
         self::assertSame('Le présent simple', $preview->filter('input[name="generated_lesson_edit[title]"]')->attr('value'));
+        self::assertSame(
+            (string) $course->getId(),
+            $preview->filter('select[name="generated_lesson_edit[course]"] option[selected]')->attr('value')
+        );
         self::assertSelectorNotExists('[name*="exercise"]');
         self::assertSame(1, $this->providerRequestCount);
 
@@ -165,7 +174,7 @@ final class LessonGenerationControllerTest extends WebTestCase
         self::assertSame(0, $entityManager->getRepository(\App\Entity\Exercise::class)->count([]));
     }
 
-    public function testCreatesARequiredCourseContainerOnlyWhenTheLessonIsSaved(): void
+    public function testCreatesNewCourseOnlyAfterPreviewConfirmationAndKeepsItDuringPreviewUpdate(): void
     {
         $this->loginAsAdministrator();
         $this->installGeneratedResponse();
@@ -174,6 +183,8 @@ final class LessonGenerationControllerTest extends WebTestCase
             'lesson_generation_parameters[subject]' => (string) $this->subject->getId(),
             'lesson_generation_parameters[theme]' => 'Le prétérit',
             'lesson_generation_parameters[level]' => 'intermediate',
+            'lesson_generation_parameters[createNewCourse]' => '1',
+            'lesson_generation_parameters[newCourseTitle]' => 'Grammaire anglaise',
         ]);
         $this->client->submit($form);
         self::assertResponseRedirects('/admin/lesson-generation/preview');
@@ -181,47 +192,237 @@ final class LessonGenerationControllerTest extends WebTestCase
         $entityManager = static::getContainer()->get(EntityManagerInterface::class);
         self::assertSame(0, $entityManager->getRepository(Course::class)->count([]));
         $preview = $this->client->followRedirect();
+        self::assertSame('Grammaire anglaise', $preview->filter('input[name="generated_lesson_edit[new_course_title]"]')->attr('value'));
+        $this->client->submit($preview->selectButton('Mettre à jour la prévisualisation')->form());
+        self::assertResponseRedirects('/admin/lesson-generation/preview');
+        $preview = $this->client->followRedirect();
+        self::assertSame('Grammaire anglaise', $preview->filter('input[name="generated_lesson_edit[new_course_title]"]')->attr('value'));
+        self::assertSame(0, $entityManager->getRepository(Course::class)->count([]));
         $this->client->submit($preview->selectButton('Valider et enregistrer la leçon')->form());
 
         self::assertResponseRedirects('/english/lesson/1');
         $course = $entityManager->getRepository(Course::class)->findOneBy(['subject' => $this->subject]);
         self::assertInstanceOf(Course::class, $course);
-        self::assertSame('Leçons générées', $course->getTitle());
-        self::assertSame('generated-lessons-anglais', $course->getSlug());
+        self::assertSame('Grammaire anglaise', $course->getTitle());
+        self::assertSame('grammaire-anglaise', $course->getSlug());
+        self::assertSame(1, $course->getPosition());
         self::assertSame($course->getId(), $entityManager->getRepository(Lesson::class)->findOneBy([])?->getCourse()?->getId());
     }
 
-    public function testRequiresCourseSelectionWhenTheSubjectHasMultipleCourses(): void
+    public function testExistingCourseCanBeChangedDuringPreviewAndChoiceIsRetained(): void
     {
         $this->createCourse('Grammaire', 'anglais-grammaire', 1);
-        $this->createCourse('Conjugaison', 'anglais-conjugaison', 2);
-        $preview = $this->generatePreview();
+        $selectedCourse = $this->createCourse('Conjugaison', 'anglais-conjugaison', 2);
+        $preview = $this->generatePreview($selectedCourse->getId());
         self::assertCount(3, $preview->filter('select[name="generated_lesson_edit[course]"] option'));
+        self::assertSame(
+            (string) $selectedCourse->getId(),
+            $preview->filter('select[name="generated_lesson_edit[course]"] option[selected]')->attr('value')
+        );
+
+        $form = $preview->selectButton('Mettre à jour la prévisualisation')->form();
+        $form['generated_lesson_edit[course]'] = (string) $this->findCourseId('Grammaire');
+        $this->client->submit($form);
+        self::assertResponseRedirects('/admin/lesson-generation/preview');
+        $preview = $this->client->followRedirect();
+        self::assertSame(
+            (string) $this->findCourseId('Grammaire'),
+            $preview->filter('select[name="generated_lesson_edit[course]"] option[selected]')->attr('value')
+        );
 
         $this->client->submit($preview->selectButton('Valider et enregistrer la leçon')->form());
-        self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains('.lesson-generation-edit-form', 'Sélectionne le cours auquel rattacher cette leçon.');
-
-        $crawler = $this->client->getCrawler();
-        $form = $crawler->selectButton('Valider et enregistrer la leçon')->form();
-        $form['generated_lesson_edit[course]'] = '2';
-        $this->client->submit($form);
 
         self::assertResponseRedirects('/english/lesson/1');
         $lesson = static::getContainer()->get(EntityManagerInterface::class)
             ->getRepository(Lesson::class)->findOneBy(['title' => 'Le présent simple']);
         self::assertInstanceOf(Lesson::class, $lesson);
-        self::assertSame('Conjugaison', $lesson->getCourse()?->getTitle());
+        self::assertSame('Grammaire', $lesson->getCourse()?->getTitle());
     }
 
-    public function testOldCourseGenerationAndManualCreationUrlsAreUnavailable(): void
+    public function testGenerationFailureDoesNotCreateNewCourse(): void
+    {
+        $this->loginAsAdministrator();
+        $this->installProviderFailure();
+        $crawler = $this->client->request('GET', '/admin/lesson-generation');
+        $form = $crawler->selectButton('Générer la leçon')->form([
+            'lesson_generation_parameters[subject]' => (string) $this->subject->getId(),
+            'lesson_generation_parameters[theme]' => 'Le prétérit',
+            'lesson_generation_parameters[level]' => 'beginner',
+            'lesson_generation_parameters[createNewCourse]' => '1',
+            'lesson_generation_parameters[newCourseTitle]' => 'Cours abandonné',
+        ]);
+        $this->client->submit($form);
+        self::assertResponseIsSuccessful();
+        self::assertSame(0, static::getContainer()->get(EntityManagerInterface::class)->getRepository(Course::class)->count([]));
+    }
+
+    public function testAbandoningPreviewDoesNotCreateNewCourse(): void
+    {
+        $this->loginAsAdministrator();
+        $this->installGeneratedResponse();
+        $crawler = $this->client->request('GET', '/admin/lesson-generation');
+        $form = $crawler->selectButton('Générer la leçon')->form([
+            'lesson_generation_parameters[subject]' => (string) $this->subject->getId(),
+            'lesson_generation_parameters[theme]' => 'Le prétérit',
+            'lesson_generation_parameters[level]' => 'beginner',
+            'lesson_generation_parameters[createNewCourse]' => '1',
+            'lesson_generation_parameters[newCourseTitle]' => 'Cours abandonné',
+        ]);
+        $this->client->submit($form);
+        $preview = $this->client->followRedirect();
+        $this->client->click($preview->filter('a.back-link')->link());
+        self::assertSame(0, static::getContainer()->get(EntityManagerInterface::class)->getRepository(Course::class)->count([]));
+    }
+
+    public function testCourseChoicesAreScopedToTheSelectedSubjectOnSubmission(): void
+    {
+        $ownCourse = $this->createCourse('Grammaire', 'anglais-grammaire');
+        $otherDomain = (new LearningDomain())->setName('Musique')->setSlug('musique');
+        $otherSubject = (new Subject())->setName('Solfège')->setSlug('solfege')->setIsActive(true);
+        $otherSubject->setLearningDomain($otherDomain);
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        $entityManager->persist($otherDomain);
+        $entityManager->persist($otherSubject);
+        $foreignCourse = (new Course())->setTitle('Cours étranger')->setSlug('cours-etranger')->setPosition(1);
+        $foreignCourse->setSubject($otherSubject);
+        $entityManager->persist($foreignCourse);
+        $entityManager->flush();
+
+        $this->loginAsAdministrator();
+        $this->installGeneratedResponse();
+        $crawler = $this->client->request('GET', '/admin/lesson-generation');
+        self::assertSame(
+            (string) $this->subject->getId(),
+            $crawler->filter(sprintf('select[name="lesson_generation_parameters[course]"] option[value="%d"]', $ownCourse->getId()))->attr('data-subject-id')
+        );
+        self::assertSame(
+            (string) $otherSubject->getId(),
+            $crawler->filter(sprintf('select[name="lesson_generation_parameters[course]"] option[value="%d"]', $foreignCourse->getId()))->attr('data-subject-id')
+        );
+        $form = $crawler->selectButton('Générer la leçon')->form([
+            'lesson_generation_parameters[subject]' => (string) $this->subject->getId(),
+            'lesson_generation_parameters[course]' => (string) $foreignCourse->getId(),
+            'lesson_generation_parameters[theme]' => 'Le prétérit',
+            'lesson_generation_parameters[level]' => 'beginner',
+        ]);
+        $this->client->submit($form);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame(0, $this->providerRequestCount);
+    }
+
+    public function testMissingCourseSelectionPreventsGeminiCall(): void
+    {
+        $this->loginAsAdministrator();
+        $this->installGeneratedResponse();
+        $crawler = $this->client->request('GET', '/admin/lesson-generation');
+        $form = $crawler->selectButton('Générer la leçon')->form([
+            'lesson_generation_parameters[subject]' => (string) $this->subject->getId(),
+            'lesson_generation_parameters[theme]' => 'Le prétérit',
+            'lesson_generation_parameters[level]' => 'beginner',
+        ]);
+        $this->client->submit($form);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains(
+            'form[name="lesson_generation_parameters"]',
+            'Sélectionne un cours ou choisis d’en créer un nouveau.'
+        );
+        self::assertSame(0, $this->providerRequestCount);
+    }
+
+    public function testCourseCreationAndDeletionRequireValidCsrf(): void
+    {
+        $this->loginAsAdministrator();
+        $newCoursePage = $this->client->request('GET', '/courses/new?subject='.$this->subject->getId());
+        self::assertResponseIsSuccessful();
+        $form = $newCoursePage->selectButton('Créer un cours')->form([
+            'course_create[subject]' => (string) $this->subject->getId(),
+            'course_create[title]' => 'Vocabulaire anglais',
+        ]);
+        $this->client->submit($form);
+        self::assertResponseRedirects('/courses?subject='.$this->subject->getId());
+        $course = static::getContainer()->get(EntityManagerInterface::class)->getRepository(Course::class)->findOneBy(['title' => 'Vocabulaire anglais']);
+        self::assertInstanceOf(Course::class, $course);
+        self::assertSame('vocabulaire-anglais', $course->getSlug());
+        self::assertSame(1, $course->getPosition());
+
+        $duplicatePage = $this->client->request('GET', '/courses/new?subject='.$this->subject->getId());
+        $duplicateForm = $duplicatePage->selectButton('Créer un cours')->form([
+            'course_create[subject]' => (string) $this->subject->getId(),
+            'course_create[title]' => 'Vocabulaire anglais',
+        ]);
+        $this->client->submit($duplicateForm);
+        self::assertSame(1, static::getContainer()->get(EntityManagerInterface::class)->getRepository(Course::class)->count([]));
+
+        $this->client->request('POST', '/courses/'.$course->getId(), ['_token' => 'invalid']);
+        self::assertResponseRedirects('/courses');
+        self::assertSame(1, static::getContainer()->get(EntityManagerInterface::class)->getRepository(Course::class)->count([]));
+
+        $this->client->request('GET', '/courses/'.$course->getId().'/edit');
+        $deleteForm = $this->client->getCrawler()->filter('form[action="/courses/'.$course->getId().'"]')->form();
+        $this->client->submit($deleteForm);
+        self::assertResponseRedirects('/courses');
+        self::assertSame(0, static::getContainer()->get(EntityManagerInterface::class)->getRepository(Course::class)->count([]));
+    }
+
+    public function testCourseListCanBeFilteredBySubject(): void
+    {
+        $this->createCourse('Anglais Grammaire', 'anglais-grammaire');
+        $otherDomain = (new LearningDomain())->setName('Musique')->setSlug('musique');
+        $otherSubject = (new Subject())->setName('Solfège')->setSlug('solfege')->setIsActive(true);
+        $otherSubject->setLearningDomain($otherDomain);
+        $otherCourse = (new Course())->setTitle('Solfège débutant')->setSlug('solfege-debutant')->setPosition(1);
+        $otherCourse->setSubject($otherSubject);
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        $entityManager->persist($otherDomain);
+        $entityManager->persist($otherSubject);
+        $entityManager->persist($otherCourse);
+        $entityManager->flush();
+
+        $this->loginAsAdministrator();
+        $this->client->request('GET', '/courses?subject='.$this->subject->getId());
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('table', 'Anglais Grammaire');
+        self::assertSelectorTextNotContains('table', 'Solfège débutant');
+    }
+
+    public function testCourseWithLessonsCannotBeDeleted(): void
+    {
+        $course = $this->createCourse('Cours avec leçon', 'cours-avec-lecon');
+        $lesson = (new Lesson())
+            ->setTitle('Leçon')
+            ->setSlug('lecon')
+            ->setPosition(1);
+        $course->addLesson($lesson);
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        $entityManager->persist($lesson);
+        $entityManager->flush();
+
+        $this->loginAsAdministrator();
+        $this->client->request('GET', '/courses/'.$course->getId().'/edit');
+        $deleteForm = $this->client->getCrawler()->filter('form[action="/courses/'.$course->getId().'"]')->form();
+        $this->client->submit($deleteForm);
+
+        self::assertResponseRedirects('/courses');
+        self::assertSame(1, $entityManager->getRepository(Course::class)->count([]));
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('body', 'Ce cours contient des leçons. Déplacez-les ou supprimez-les avant de supprimer le cours.');
+    }
+
+    public function testCourseManagementRequiresAdministratorRole(): void
+    {
+        $this->client->request('GET', '/courses/new');
+        self::assertResponseRedirects('/login');
+    }
+
+    public function testOldCourseGenerationUrlRemainsUnavailable(): void
     {
         $this->loginAsAdministrator();
 
         foreach ([
             '/admin/course-generation',
-            '/admin/course-generation/preview',
-            '/courses/new',
             '/lessons/new',
             '/exercises/new',
         ] as $path) {
@@ -230,16 +431,23 @@ final class LessonGenerationControllerTest extends WebTestCase
         }
     }
 
-    private function generatePreview(): Crawler
+    private function generatePreview(?int $courseId = null): Crawler
     {
         $this->loginAsAdministrator();
         $this->installGeneratedResponse();
         $crawler = $this->client->request('GET', '/admin/lesson-generation');
-        $form = $crawler->selectButton('Générer la leçon')->form([
+        $values = [
             'lesson_generation_parameters[subject]' => (string) $this->subject->getId(),
             'lesson_generation_parameters[theme]' => 'Le présent simple',
             'lesson_generation_parameters[level]' => 'beginner',
-        ]);
+        ];
+        if (null === $courseId) {
+            $values['lesson_generation_parameters[createNewCourse]'] = '1';
+            $values['lesson_generation_parameters[newCourseTitle]'] = 'Cours de test';
+        } else {
+            $values['lesson_generation_parameters[course]'] = (string) $courseId;
+        }
+        $form = $crawler->selectButton('Générer la leçon')->form($values);
         $this->client->submit($form);
         self::assertResponseRedirects('/admin/lesson-generation/preview');
 
@@ -269,6 +477,14 @@ final class LessonGenerationControllerTest extends WebTestCase
         return $course;
     }
 
+    private function findCourseId(string $title): int
+    {
+        $course = static::getContainer()->get(EntityManagerInterface::class)->getRepository(Course::class)->findOneBy(['title' => $title]);
+        self::assertInstanceOf(Course::class, $course);
+
+        return $course->getId();
+    }
+
     private function installGeneratedResponse(): void
     {
         $this->providerRequestCount = 0;
@@ -293,6 +509,21 @@ final class LessonGenerationControllerTest extends WebTestCase
                 ++$this->providerRequestCount;
 
                 return new MockResponse($responseBody);
+            }), 'test-key', 'test-model', static::getContainer()->get(TranslatorInterface::class),
+                'https://generativelanguage.googleapis.com/v1beta/models/', 180, 240, 2_565_536, 65_536, 8_000,
+                static::getContainer()->get(GeminiUsageTracker::class))
+        );
+    }
+
+    private function installProviderFailure(): void
+    {
+        $this->providerRequestCount = 0;
+        static::getContainer()->set(
+            GeminiContentGenerator::class,
+            new GeminiContentGenerator(new MockHttpClient(function (): MockResponse {
+                ++$this->providerRequestCount;
+
+                return new MockResponse('Unavailable', ['http_code' => 503]);
             }), 'test-key', 'test-model', static::getContainer()->get(TranslatorInterface::class),
                 'https://generativelanguage.googleapis.com/v1beta/models/', 180, 240, 2_565_536, 65_536, 8_000,
                 static::getContainer()->get(GeminiUsageTracker::class))

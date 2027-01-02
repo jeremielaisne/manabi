@@ -50,15 +50,15 @@ L’application utilise l’API REST `POST /v1beta/models/{model}:generateConten
 
 `GeneratedLessonJsonValidator` décode la sortie et vérifie intégralement le contrat avant qu’un résultat soit transmis au contrôleur. `LessonGenerationContract` centralise les limites et les types statiques utilisés par le code; il ne construit pas de schéma destiné au fournisseur.
 
-Les consignes système Gemini et les messages d’erreur compréhensibles sont dans `translations/messages.fr.yaml` et `translations/messages.en.yaml`. Le service injecte les limites, le nom de matière, le niveau et la langue de sortie dans le prompt traduit; les deux versions imposent le même contrat.
+Les consignes système Gemini et les messages d’erreur compréhensibles sont dans `translations/messages.fr.yaml` et `translations/messages.en.yaml`. Le service injecte les limites, le nom de matière et le niveau dans le prompt traduit; la langue de l’interface ne détermine pas la langue pédagogique.
 
 ## Contrat et parcours
 
 La réponse doit contenir un objet `lesson` avec exactement les clés `title`, `introduction`, `content`, `examples` et `summary`. Les champs facultatifs sont présents avec la valeur `null` s’ils sont absents. La position et le slug sont déterminés côté serveur. Aucun exercice, QCM, identifiant ou lien Doctrine ne fait partie du contrat. Les champs inconnus ou absents, le JSON invalide et les sorties trop grandes sont rejetés.
 
-Pour la matière Anglais, le contenu pédagogique est demandé en anglais. Pour les autres matières, il est demandé en français. Il s’agit d’une consigne de génération : le validateur structurel ne prouve pas l’exactitude pédagogique.
+Les explications pédagogiques et les champs de leçon sont toujours demandés en français. Pour les langues étrangères, les exemples sont écrits dans la langue étudiée et accompagnés de leur traduction française; les instructions précisent aussi l’écriture japonaise et le romaji lorsque cela est pertinent. Pour les autres matières, les exemples restent en français. Il s’agit de consignes de génération : le validateur structurel ne prouve pas l’exactitude pédagogique.
 
-À `/admin/lesson-generation`, l’administrateur sélectionne une matière, saisit un thème et choisit un niveau. Après validation, le contrôleur conserve uniquement les données JSON en session et redirige vers un aperçu éditable. Les modifications sont validées à nouveau sans rappeler Gemini. Lors de la confirmation, la leçon est enregistrée dans le cours unique existant. S’il n’y a aucun cours, un conteneur est créé au même moment; s’il y en a plusieurs, l’administrateur doit en choisir un. Les entités Doctrine ne sont jamais sérialisées dans la session.
+À `/admin/lesson-generation`, l’administrateur sélectionne une matière puis un cours associé, ou choisit de saisir le nom d’un nouveau cours, avant de fournir thème et niveau. Les cours proposés sont filtrés selon la matière et le choix est revérifié côté serveur. Après validation, le contrôleur conserve les données JSON et le choix de cours en session puis redirige vers un aperçu éditable. Les modifications sont validées à nouveau sans rappeler Gemini. Lors de la confirmation, une éventuelle nouvelle entité `Course` et la `Lesson` sont enregistrées ensemble; aucun cours n’est créé si la génération échoue ou si l’aperçu est abandonné. Les entités Doctrine ne sont jamais sérialisées dans la session.
 
 ## Erreurs et limites
 

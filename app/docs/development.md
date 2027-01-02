@@ -92,7 +92,7 @@ The current domain hierarchy is `LearningDomain → Subject → Course → Lesso
 - **Form Types** in `app/src/Form/` define the current entity forms. `ExerciseType` uses model transformers to convert JSON textareas to PHP arrays.
 - **Repositories** in `app/src/Repository/` extend Doctrine's `ServiceEntityRepository`. They provide ordered queries for learning content; `CourseRepository` provides the subject's courses so lesson generation can reuse or select the correct parent.
 - **Twig templates** in `app/templates/` render pages and reusable form fragments. `base.html.twig` provides the shared layout.
-- **Stimulus controllers** in `app/assets/controllers/` implement the current browser interactions, including the exercise choice interaction.
+- **Stimulus controllers** in `app/assets/controllers/` implement the current browser interactions, including exercise answer checks and filtering generation-form course choices by subject.
 - **Enums** represent closed values such as generation levels, error categories, supported interface locales, and the English URL-to-database subject slug mapping.
 - **Gemini usage tracking** stores one daily record per `Europe/Paris` date in `GeminiDailyUsage`; `GeminiDailyUsageRepository` uses a conditional atomic upsert and `GeminiUsageTracker` applies the shared daily limit.
 - **Audit authors** are the authenticated Symfony user's `getUserIdentifier()` string. The current security provider is in memory, so audit columns intentionally have no Doctrine `User` relation.
@@ -101,7 +101,7 @@ The current domain hierarchy is `LearningDomain → Subject → Course → Lesso
 - **Fixtures** in `app/src/DataFixtures/` provide initial learning domains and subjects. Loading fixtures may purge existing data.
 - **Tests** are in `app/tests/`; PHPUnit is configured by `app/phpunit.dist.xml`.
 
-There is no general `Service/` directory. `app/src/AI/LessonGeneration/` contains lesson parameters, the JSON contract and validator, the Gemini-backed generation service, and the lesson factory. The shared `app/src/AI/GeminiContentGenerator.php` handles server-side HTTP. The authenticated lesson-generation controller stores validated lesson data as arrays in the session, renders an editable preview, revalidates edits, and persists the lesson only after confirmation. If a subject has no course, it creates the required course container as part of that save.
+There is no general `Service/` directory. `app/src/AI/LessonGeneration/` contains lesson parameters, the JSON contract and validator, the Gemini-backed generation service, and the lesson factory. `app/src/Factory/CourseFactory.php` creates or reuses courses with normalized slugs and the next subject position. The shared `app/src/AI/GeminiContentGenerator.php` handles server-side HTTP. The authenticated lesson-generation controller stores validated lesson data and the selected course or proposed course name in the session, renders an editable preview, revalidates edits, and persists the lesson only after confirmation. A proposed course is persisted together with its lesson at confirmation; generation failures and abandoned previews do not create courses.
 
 ## 5. Coding Conventions
 
@@ -218,6 +218,6 @@ docs: update installation guide
 
 ## 9. Current State and Possible Future Work
 
-The repository implements subject management, consultation and editing of courses, lessons, and exercises, form-based authentication, and a browser-side exercise choice interaction. Manual creation of courses, lessons, and exercises is not available; a generated lesson is saved only after administrator confirmation. The authenticated lesson-generation form calls Google Gemini and displays a session-backed editable preview. The real provider call has not been verified with a valid key and model. Individual AI exercise generation, learning progress, and exercise attempt history remain future work.
+The repository implements subject management, course creation, consultation and editing of courses, lessons, and exercises, form-based authentication, and browser-side exercise and course-selection interactions. Manual lesson and exercise creation is not available; a generated lesson and any new parent course are saved only after administrator confirmation. The authenticated lesson-generation form calls Google Gemini and displays a session-backed editable preview. The real provider call has not been verified with a valid key and model. Individual AI exercise generation, learning progress, and exercise attempt history remain future work.
 
 Later AI work includes operational validation with the configured provider, individual exercise generation, cost and usage monitoring, AI tutoring, and personalized revision. Add focused services or persistence structures only when a defined workflow requires them.

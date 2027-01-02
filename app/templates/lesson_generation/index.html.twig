@@ -21,13 +21,16 @@
                 <div class="generation-error" role="alert">{{ generation_error }}</div>
             {% endif %}
 
-            {{ form_start(form, {'attr': {'class': 'generation-form'}}) }}
+            {{ form_start(form, {'attr': {'class': 'generation-form', 'data-controller': 'course-selection'}}) }}
                 {{ form_errors(form) }}
 
                 <div class="generation-form-grid">
-                    {{ form_row(form.subject) }}
+                    {{ form_row(form.subject, {'attr': {'data-course-selection-target': 'subject', 'data-action': 'change->course-selection#filterCourses'}}) }}
+                    {{ form_row(form.course, {'attr': {'data-course-selection-target': 'course'}, 'row_attr': {'data-course-selection-target': 'existingCourseField'}}) }}
                     {{ form_row(form.theme) }}
                     {{ form_row(form.level) }}
+                    {{ form_row(form.createNewCourse, {'attr': {'data-course-selection-target': 'createNewCourse', 'data-action': 'change->course-selection#toggleNewCourse'}}) }}
+                    {{ form_row(form.newCourseTitle, {'row_attr': {'data-course-selection-target': 'newCourseField'}}) }}
                 </div>
 
                 <div class="generation-actions">

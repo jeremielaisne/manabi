@@ -10,6 +10,11 @@
             <span class="subject-domain">{{ subject_domain_name }}</span>
             <h1>{{ subject_name }}</h1>
             <p>{{ 'learning_space.categorized_lessons'|trans }}</p>
+            {% if subject is not null and is_granted('ROLE_ADMIN') %}
+                <p>
+                    <a href="{{ path('app_course_index', {subject: subject.id}) }}">{{ 'course.manage'|trans }}</a>
+                </p>
+            {% endif %}
         </header>
 
         {% if subject is null %}

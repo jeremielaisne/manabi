@@ -18,7 +18,7 @@
             {{ 'lesson_generation.preview_notice'|trans }}
         </div>
 
-        {{ form_start(form, {'attr': {'class': 'generation-form lesson-generation-edit-form'}}) }}
+        {{ form_start(form, {'attr': {'class': 'generation-form lesson-generation-edit-form', 'data-controller': 'course-selection'}}) }}
             {{ form_errors(form) }}
 
             <article class="generation-card lesson-preview-card">
@@ -28,9 +28,9 @@
                 {{ form_row(form.content) }}
                 {{ form_row(form.examples) }}
                 {{ form_row(form.summary) }}
-                {% if form.course is defined %}
-                    {{ form_row(form.course) }}
-                {% endif %}
+                {{ form_row(form.course, {'attr': {'data-course-selection-target': 'course'}, 'row_attr': {'data-course-selection-target': 'existingCourseField'}}) }}
+                {{ form_row(form.create_new_course, {'attr': {'data-course-selection-target': 'createNewCourse', 'data-action': 'change->course-selection#toggleNewCourse'}}) }}
+                {{ form_row(form.new_course_title, {'row_attr': {'data-course-selection-target': 'newCourseField'}}) }}
 
                 <div class="generation-actions">
                     {{ form_widget(form.update, {'attr': {'class': 'btn-primary'}}) }}

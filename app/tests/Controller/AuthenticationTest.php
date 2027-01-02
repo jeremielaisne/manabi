@@ -304,7 +304,7 @@ final class AuthenticationTest extends WebTestCase
         $crudPaths = [
             '/',
             '/subjects', '/subjects/new', '/subjects/'.$subject->getId().'/edit',
-            '/courses', '/courses/'.$course->getId().'/edit',
+            '/courses', '/courses/new', '/courses/'.$course->getId().'/edit',
             '/lessons', '/english/lesson/'.$lesson->getId(), '/english/lesson/'.$lesson->getId().'/edit',
             '/exercises', '/english/exercise/'.$exercise->getId(), '/english/exercise/'.$exercise->getId().'/edit',
             '/admin/lesson-generation', '/admin/exercise-generation',
@@ -324,11 +324,11 @@ final class AuthenticationTest extends WebTestCase
         self::assertSelectorTextContains('.lesson-section', 'La génération IA d’un exercice autonome n’est pas encore disponible.');
     }
 
-    public function testManualCourseLessonAndExerciseCreationPagesAreUnavailable(): void
+    public function testManualLessonAndExerciseCreationPagesAreUnavailable(): void
     {
         $this->submitLogin(self::TEST_USERNAME, self::TEST_PASSWORD);
 
-        foreach (['/courses/new', '/lessons/new', '/exercises/new'] as $path) {
+        foreach (['/lessons/new', '/exercises/new'] as $path) {
             $this->client->request('GET', $path);
             self::assertResponseStatusCodeSame(404, sprintf('Expected "%s" not to expose a manual creation page.', $path));
         }

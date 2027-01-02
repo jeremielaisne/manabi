@@ -4,19 +4,30 @@ namespace App\Form;
 
 use App\AI\LessonGeneration\LessonGenerationContract;
 use App\AI\LessonGeneration\LessonGenerationParameters;
+use App\Entity\Course;
 use App\Entity\Subject;
 use App\Enum\GenerationLevel;
 use App\Enum\SubjectUrlSlug;
+use App\Repository\CourseRepository;
 use App\Repository\SubjectRepository;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\Form\FormEvent;
+use Symfony\Component\Form\FormEvents;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 final class LessonGenerationParametersType extends AbstractType
 {
+    public function __construct(
+        private readonly CourseRepository $courseRepository,
+        private readonly SubjectRepository $subjectRepository,
+    ) {
+    }
+
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         $builder
@@ -29,6 +40,16 @@ final class LessonGenerationParametersType extends AbstractType
                     ->orderBy('subject.name', 'ASC')
                     ->addOrderBy('subject.id', 'ASC'),
                 'label' => 'lesson_generation.subject',
+            ])
+            ->add('course', EntityType::class, $this->courseFieldOptions($this->courseRepository->findAllOrdered()))
+            ->add('createNewCourse', CheckboxType::class, [
+                'label' => 'lesson_generation.create_new_course',
+                'required' => false,
+            ])
+            ->add('newCourseTitle', TextType::class, [
+                'label' => 'lesson_generation.new_course_title',
+                'required' => false,
+                'attr' => ['maxlength' => 150],
             ])
             ->add('theme', TextType::class, [
                 'label' => 'lesson_generation.theme',
@@ -45,6 +66,19 @@ final class LessonGenerationParametersType extends AbstractType
                 'label' => 'lesson_generation.level_label',
             ])
         ;
+
+        $builder->addEventListener(FormEvents::PRE_SUBMIT, function (FormEvent $event): void {
+            $submittedData = $event->getData();
+            $subjectId = is_array($submittedData) ? ($submittedData['subject'] ?? null) : null;
+            $subject = is_string($subjectId) && ctype_digit($subjectId)
+                ? $this->subjectRepository->find((int) $subjectId)
+                : null;
+            $courses = $subject instanceof Subject
+                ? $this->courseRepository->findOrderedForSubject($subject)
+                : [];
+
+            $event->getForm()->add('course', EntityType::class, $this->courseFieldOptions($courses));
+        });
     }
 
     public function configureOptions(OptionsResolver $resolver): void
@@ -52,5 +86,25 @@ final class LessonGenerationParametersType extends AbstractType
         $resolver->setDefaults([
             'data_class' => LessonGenerationParameters::class,
         ]);
+    }
+
+    /**
+     * @param list<Course> $courses
+     *
+     * @return array<string, mixed>
+     */
+    private function courseFieldOptions(array $courses): array
+    {
+        return [
+            'class' => Course::class,
+            'choices' => $courses,
+            'choice_label' => 'title',
+            'choice_attr' => static fn (Course $course): array => [
+                'data-subject-id' => $course->getSubject()?->getId(),
+            ],
+            'label' => 'lesson_generation.course',
+            'placeholder' => 'lesson_generation.course_placeholder',
+            'required' => false,
+        ];
     }
 }
