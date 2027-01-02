@@ -158,6 +158,10 @@ final class LessonGenerationControllerTest extends WebTestCase
         self::assertSame($course->getId(), $lesson->getCourse()?->getId());
         self::assertSame('Contenu révisé.', $lesson->getContent());
         self::assertSame(1, $lesson->getPosition());
+        self::assertInstanceOf(\DateTimeImmutable::class, $lesson->getCreatedAt());
+        self::assertInstanceOf(\DateTimeImmutable::class, $lesson->getUpdatedAt());
+        self::assertSame(self::TEST_USERNAME, $lesson->getCreatedBy());
+        self::assertSame(self::TEST_USERNAME, $lesson->getUpdatedBy());
         self::assertSame(0, $entityManager->getRepository(\App\Entity\Exercise::class)->count([]));
     }
 

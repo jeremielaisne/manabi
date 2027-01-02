@@ -87,6 +87,10 @@ Represents an individual learning unit within a course.
 | `introduction` | Text | Yes | None | Lesson introduction |
 | `examples` | Text | Yes | None | Examples and illustrations |
 | `summary` | Text | Yes | None | Lesson summary |
+| `createdAt` | DateTimeImmutable | Yes | None | Server-side creation time |
+| `updatedAt` | DateTimeImmutable | Yes | None | Server-side last modification time |
+| `createdBy` | String(255) | Yes | None | In-memory administrator identifier |
+| `updatedBy` | String(255) | Yes | None | In-memory administrator identifier for the last modification |
 
 **Relationships**
 
@@ -109,6 +113,10 @@ Represents an interactive learning activity associated with a lesson.
 | `explanation` | Text | Yes | None | Explanation of the answer |
 | `position` | Integer | No | None | Display position |
 | `lesson` | ManyToOne association | No | None | Required parent lesson |
+| `createdAt` | DateTimeImmutable | Yes | None | Server-side creation time |
+| `updatedAt` | DateTimeImmutable | Yes | None | Server-side last modification time |
+| `createdBy` | String(255) | Yes | None | In-memory administrator identifier |
+| `updatedBy` | String(255) | Yes | None | In-memory administrator identifier for the last modification |
 
 **Relationships**
 
@@ -219,11 +227,17 @@ Relationship setters synchronize both sides. Assigning a child to a different pa
 
 The PHP association property may be `null` while a new child is being constructed, but the join column is non-nullable. A child must be assigned a parent before it can be persisted.
 
-## 5. Deletion Strategy
+## 5. Audit Metadata
+
+`Lesson` and `Exercise` use `TimestampableTrait` and `BlameableTrait`. `AuditMetadataListener` fills their audit fields during Doctrine `prePersist` and `preUpdate` events. Timestamps come from the server clock; author fields contain the Symfony security user's identifier as a string, not a Doctrine user relation.
+
+The four columns are nullable so existing rows are preserved without inventing historical metadata. Their `createdAt` and `createdBy` remain `null` until there is reliable creation data; a later edit updates `updatedAt` and sets `updatedBy` to the authenticated identifier, or `null` when no authenticated user is available. `createdAt` and `createdBy` are never replaced during updates.
+
+## 6. Deletion Strategy
 
 The entity mappings do not configure cascade remove or orphan removal. Deleting a parent therefore does not automatically delete its children. The database foreign keys may reject a parent deletion while child rows still reference it. The application must explicitly decide whether to prevent that deletion or handle the child records first.
 
-## 6. Database Migrations
+## 7. Database Migrations
 
 Doctrine Migrations manages database schema changes. Run these commands from the repository root so Docker Compose uses the root `compose.yaml` configuration:
 
@@ -247,7 +261,7 @@ docker compose -f compose.yaml exec php php bin/console doctrine:schema:validate
 
 Review generated migration SQL and consider existing data before applying a schema change. Commit migrations together with the corresponding entity changes.
 
-## 7. Fixtures
+## 8. Fixtures
 
 Doctrine Fixtures provides initial development data for learning domains and subjects.
 
@@ -259,13 +273,13 @@ docker compose -f compose.yaml exec php php bin/console doctrine:fixtures:load
 
 **Warning:** This command normally purges existing database data before loading fixtures. Do not run it against data you want to preserve.
 
-## 8. Gemini Daily Usage
+## 9. Gemini Daily Usage
 
 `gemini_daily_usage` stores one row per calendar day, keyed by the `Europe/Paris` date. Its `call_count` is incremented by one atomic conditional upsert, so concurrent requests cannot reserve more calls than the configured `GEMINI_DAILY_LIMIT`. Rows for previous dates are retained for future usage history. Calls are recorded before sending the provider request, including requests that later fail.
 
 The table is created by the Gemini usage migration. Apply it using the migration instructions above; do not reset or seed the database to create it.
 
-## 9. Future Database Improvements
+## 10. Future Database Improvements
 
 Potential future additions include:
 

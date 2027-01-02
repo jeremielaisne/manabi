@@ -88,12 +88,14 @@ The current domain hierarchy is `LearningDomain → Subject → Course → Lesso
 
 - **Controllers** in `app/src/Controller/` handle requests, process forms, use repositories and Doctrine's entity manager, and render Twig templates.
 - **Entities** in `app/src/Entity/` define Doctrine attributes, properties, and relationship methods.
+- **Entity traits** in `app/src/Entity/Traits/` share the server-managed timestamps and author identifiers of lessons and exercises; `AuditMetadataListener` applies them centrally on Doctrine lifecycle events.
 - **Form Types** in `app/src/Form/` define the current entity forms. `ExerciseType` uses model transformers to convert JSON textareas to PHP arrays.
 - **Repositories** in `app/src/Repository/` extend Doctrine's `ServiceEntityRepository`. They provide ordered queries for learning content; `CourseRepository` provides the subject's courses so lesson generation can reuse or select the correct parent.
 - **Twig templates** in `app/templates/` render pages and reusable form fragments. `base.html.twig` provides the shared layout.
 - **Stimulus controllers** in `app/assets/controllers/` implement the current browser interactions, including the exercise choice interaction.
 - **Enums** represent closed values such as generation levels, error categories, supported interface locales, and the English URL-to-database subject slug mapping.
 - **Gemini usage tracking** stores one daily record per `Europe/Paris` date in `GeminiDailyUsage`; `GeminiDailyUsageRepository` uses a conditional atomic upsert and `GeminiUsageTracker` applies the shared daily limit.
+- **Audit authors** are the authenticated Symfony user's `getUserIdentifier()` string. The current security provider is in memory, so audit columns intentionally have no Doctrine `User` relation.
 - **Locale session subscriber** restores the supported `fr` or `en` locale from the session without adding locale prefixes to technical URLs.
 - **Assets** are managed by Symfony AssetMapper from `app/assets/`.
 - **Fixtures** in `app/src/DataFixtures/` provide initial learning domains and subjects. Loading fixtures may purge existing data.

@@ -133,12 +133,16 @@ src/
 ├── Controller/
 ├── DataFixtures/
 ├── Entity/
+│   └── Traits/
 ├── Enum/
+├── EventSubscriber/
 ├── Form/
 └── Repository/
 ```
 
 Les enums PHP du projet sont regroupées dans `src/Enum/` sous le namespace `App\Enum`. Elles représentent notamment les niveaux et catégories d’erreur de génération, ainsi que les slugs techniques des matières.
+
+`Lesson` and `Exercise` share timestamp and author metadata through entity traits. A central Doctrine listener fills those fields from the server clock and Symfony's security context; the current in-memory user's identifier is stored as a nullable string, not as a Doctrine association.
 
 Le suivi des appels Gemini repose sur l’entité `GeminiDailyUsage`, son repository et le service dédié `GeminiUsageTracker`. Le générateur commun réserve un appel via une opération SQL atomique, tandis que le tableau de bord lit le compteur du jour.
 

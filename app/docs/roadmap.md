@@ -18,6 +18,7 @@ This roadmap separates implemented capabilities from work that remains. “Compl
 - [x] Gemini runtime URL, timeout, response-size, and output-token settings injected from environment variables, with non-secret defaults in `.env`.
 - [x] Atomic persistent Gemini call quota with a daily limit of 20 in the `Europe/Paris` timezone.
 - [x] Home dashboard showing persisted Gemini calls used, the daily limit, remaining calls, and a progress bar.
+- [x] Server-managed creation and modification timestamps and administrator identifiers for lessons and exercises.
 - [x] PHP enums grouped under `src/Enum/`.
 - [x] PHPUnit coverage, PHPStan, PHP-CS-Fixer, Symfony container lint, and Twig lint.
 
