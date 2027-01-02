@@ -30,7 +30,20 @@ GEMINI_MODEL=remplacer_par_le_nom_exact_du_modele
 
 Créer et gérer la clé dans [Google AI Studio](https://aistudio.google.com/apikey). Dans AI Studio, choisir un modèle disponible pour le projet et reporter son identifiant exact dans `GEMINI_MODEL`; le dépôt ne fournit volontairement aucun identifiant par défaut. La clé reste côté serveur, dans l’en-tête `x-goog-api-key`, et n’est jamais transmise à Twig ou au JavaScript.
 
-L’application utilise l’API REST `POST /v1beta/models/{model}:generateContent`. Elle envoie les règles pédagogiques comme `systemInstruction`, les paramètres comme contenu utilisateur et demande `application/json` via `generationConfig.responseMimeType`. Elle ne transmet pas de JSON Schema à Gemini : le contrat est vérifié localement. La requête borne l’attente à 180 secondes, sa durée totale à 240 secondes et la sortie à 8 000 jetons. Le corps reçu est limité avant traitement. Aucun nouvel essai automatique n’est effectué.
+Les paramètres techniques ont des valeurs par défaut non secrètes dans `app/.env` et peuvent être surchargés par l’environnement ou `app/.env.local` :
+
+| Variable | Valeur par défaut | Rôle |
+|---|---:|---|
+| `GEMINI_API_BASE_URL` | `https://generativelanguage.googleapis.com/v1beta/models/` | URL de base de l’API |
+| `GEMINI_TIMEOUT` | `180` | Délai d’attente HTTP en secondes |
+| `GEMINI_MAX_DURATION` | `240` | Durée totale maximale de la requête en secondes |
+| `GEMINI_MAX_RESPONSE_BYTES` | `2565536` | Taille maximale de la réponse de succès |
+| `GEMINI_MAX_ERROR_RESPONSE_BYTES` | `65536` | Taille maximale lue pour une réponse d’erreur |
+| `GEMINI_MAX_OUTPUT_TOKENS` | `8000` | Nombre maximal de jetons demandé |
+
+Symfony injecte ces valeurs dans `GeminiContentGenerator` et convertit les paramètres numériques en entiers. La clé réelle `GEMINI_API_KEY` ne doit être définie que dans `app/.env.local`, l’environnement ou un gestionnaire de secrets; ne jamais l’ajouter au `.env` versionné.
+
+L’application utilise l’API REST `POST /v1beta/models/{model}:generateContent`. Elle envoie les règles pédagogiques comme `systemInstruction`, les paramètres comme contenu utilisateur et demande `application/json` via `generationConfig.responseMimeType`. Elle ne transmet pas de JSON Schema à Gemini : le contrat est vérifié localement. Aucun nouvel essai automatique n’est effectué.
 
 `GeneratedLessonJsonValidator` décode la sortie et vérifie intégralement le contrat avant qu’un résultat soit transmis au contrôleur. `LessonGenerationContract` centralise les limites et les types statiques utilisés par le code; il ne construit pas de schéma destiné au fournisseur.
 
@@ -47,5 +60,7 @@ Pour la matière Anglais, le contenu pédagogique est demandé en anglais. Pour 
 ## Erreurs et limites
 
 Les erreurs de configuration, d’authentification, de quota, de transport, de serveur, de refus, de réponse malformée ou incomplète et de dépassement de taille sont converties en erreurs applicatives compréhensibles. Les détails et corps de réponse du fournisseur ne sont pas affichés ni journalisés. Les sorties qui ne passent pas le validateur sont rejetées; aucun contenu partiel n’est sauvegardé.
+
+Les exceptions portent une catégorie technique `ContentGenerationErrorCategory` (`App\Enum`) et un message traduit au moment où elles sont créées. Les logs du contrôleur conservent la catégorie et les métadonnées techniques utiles, sans contenu généré ni secret.
 
 Les coûts, quotas et disponibilité dépendent du compte AI Studio et du modèle choisi. La génération n’a pas encore été confirmée par un appel réel. La génération individuelle d’exercices, le tuteur IA, le suivi des résultats et les révisions personnalisées restent à développer.

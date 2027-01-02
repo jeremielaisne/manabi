@@ -2,6 +2,8 @@
 
 namespace App\AI;
 
+use App\Enum\ContentGenerationErrorCategory;
+
 final class ContentGenerationException extends \RuntimeException
 {
     public function __construct(

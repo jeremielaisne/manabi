@@ -1,6 +1,6 @@
 <?php
 
-namespace App\AI;
+namespace App\Enum;
 
 enum ContentGenerationErrorCategory: string
 {

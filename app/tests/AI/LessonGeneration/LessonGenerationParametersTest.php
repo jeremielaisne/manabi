@@ -2,10 +2,10 @@
 
 namespace App\Tests\AI\LessonGeneration;
 
-use App\AI\LessonGeneration\GenerationLevel;
 use App\AI\LessonGeneration\LessonGenerationContract;
 use App\AI\LessonGeneration\LessonGenerationParameters;
 use App\Entity\Subject;
+use App\Enum\GenerationLevel;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Validator\Validation;

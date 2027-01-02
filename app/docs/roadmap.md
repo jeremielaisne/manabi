@@ -15,6 +15,8 @@ This roadmap separates implemented capabilities from work that remains. “Compl
 - [x] Stimulus exercise answer checking through the existing AJAX endpoint.
 - [x] French and English interface translations in the Symfony message catalogue, with a session-backed language switch.
 - [x] English subject URL slugs mapped to existing database slugs without changing the data model.
+- [x] Gemini runtime URL, timeout, response-size, and output-token settings injected from environment variables, with non-secret defaults in `.env`.
+- [x] PHP enums grouped under `src/Enum/`.
 - [x] PHPUnit coverage, PHPStan, PHP-CS-Fixer, Symfony container lint, and Twig lint.
 
 Manual creation pages for courses, lessons, and exercises are not available. Existing content can still be edited or deleted where relevant.

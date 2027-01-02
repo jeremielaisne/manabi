@@ -3,6 +3,7 @@
 namespace App\AI\LessonGeneration;
 
 use App\Entity\Subject;
+use App\Enum\GenerationLevel;
 use Symfony\Component\Validator\Constraints as Assert;
 
 final class LessonGenerationParameters

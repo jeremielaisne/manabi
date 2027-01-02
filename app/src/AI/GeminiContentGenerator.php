@@ -2,6 +2,7 @@
 
 namespace App\AI;
 
+use App\Enum\ContentGenerationErrorCategory;
 use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Symfony\Contracts\HttpClient\ResponseInterface;
@@ -9,18 +10,17 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class GeminiContentGenerator
 {
-    private const API_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta/models/';
-    private const TIMEOUT_SECONDS = 180;
-    private const MAX_DURATION_SECONDS = 240;
-    private const MAX_RESPONSE_BYTES = 2_565_536;
-    private const MAX_ERROR_RESPONSE_BYTES = 65_536;
-    private const MAX_OUTPUT_TOKENS = 8_000;
-
     public function __construct(
         private readonly HttpClientInterface $httpClient,
         private readonly string $apiKey,
         private readonly string $model,
         private readonly TranslatorInterface $translator,
+        private readonly string $apiBaseUrl,
+        private readonly int $timeout,
+        private readonly int $maxDuration,
+        private readonly int $maxResponseBytes,
+        private readonly int $maxErrorResponseBytes,
+        private readonly int $maxOutputTokens,
     ) {
     }
 
@@ -35,7 +35,7 @@ final class GeminiContentGenerator
         }
 
         try {
-            $response = $this->httpClient->request('POST', self::API_BASE_URL.rawurlencode(trim($this->model)).':generateContent', [
+            $response = $this->httpClient->request('POST', $this->apiBaseUrl.rawurlencode(trim($this->model)).':generateContent', [
                 'headers' => [
                     'x-goog-api-key' => $this->apiKey,
                     'Content-Type' => 'application/json',
@@ -51,11 +51,11 @@ final class GeminiContentGenerator
                     'generationConfig' => [
                         'responseMimeType' => 'application/json',
                         'candidateCount' => 1,
-                        'maxOutputTokens' => self::MAX_OUTPUT_TOKENS,
+                        'maxOutputTokens' => $this->maxOutputTokens,
                     ],
                 ],
-                'timeout' => self::TIMEOUT_SECONDS,
-                'max_duration' => self::MAX_DURATION_SECONDS,
+                'timeout' => $this->timeout,
+                'max_duration' => $this->maxDuration,
                 'buffer' => false,
                 'extra' => ['trace_content' => false],
             ]);
@@ -74,9 +74,9 @@ final class GeminiContentGenerator
     private function readBoundedBody(ResponseInterface $response): string
     {
         $body = '';
-        foreach ($this->httpClient->stream($response, self::TIMEOUT_SECONDS) as $chunk) {
+        foreach ($this->httpClient->stream($response, $this->timeout) as $chunk) {
             $body .= $chunk->getContent();
-            if (strlen($body) > self::MAX_RESPONSE_BYTES) {
+            if (strlen($body) > $this->maxResponseBytes) {
                 $response->cancel();
 
                 throw new ContentGenerationException($this->translator->trans('ai.error.response_too_large', domain: 'messages'), ContentGenerationErrorCategory::GeminiResponse);
@@ -163,9 +163,9 @@ final class GeminiContentGenerator
     {
         $body = '';
         try {
-            foreach ($this->httpClient->stream($response, self::TIMEOUT_SECONDS) as $chunk) {
+            foreach ($this->httpClient->stream($response, $this->timeout) as $chunk) {
                 $chunkContent = $chunk->getContent();
-                if (strlen($body) + strlen($chunkContent) > self::MAX_ERROR_RESPONSE_BYTES) {
+                if (strlen($body) + strlen($chunkContent) > $this->maxErrorResponseBytes) {
                     $response->cancel();
 
                     return [null, null];

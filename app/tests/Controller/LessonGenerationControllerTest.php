@@ -262,7 +262,8 @@ final class LessonGenerationControllerTest extends WebTestCase
                 ++$this->providerRequestCount;
 
                 return new MockResponse($responseBody);
-            }), 'test-key', 'test-model', static::getContainer()->get(TranslatorInterface::class))
+            }), 'test-key', 'test-model', static::getContainer()->get(TranslatorInterface::class),
+                'https://generativelanguage.googleapis.com/v1beta/models/', 180, 240, 2_565_536, 65_536, 8_000)
         );
     }
 

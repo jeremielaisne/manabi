@@ -2,16 +2,16 @@
 
 namespace App\Controller;
 
-use App\AI\ContentGenerationErrorCategory;
 use App\AI\ContentGenerationException;
 use App\AI\LessonGeneration\GeneratedLessonFactory;
 use App\AI\LessonGeneration\GeneratedLessonJsonValidator;
-use App\AI\LessonGeneration\GenerationLevel;
 use App\AI\LessonGeneration\LessonGenerationContract;
 use App\AI\LessonGeneration\LessonGenerationParameters;
 use App\AI\LessonGeneration\LessonGenerationService;
 use App\Entity\Course;
 use App\Entity\Subject;
+use App\Enum\ContentGenerationErrorCategory;
+use App\Enum\GenerationLevel;
 use App\Enum\SubjectUrlSlug;
 use App\Form\GeneratedLessonEditType;
 use App\Form\LessonGenerationParametersType;

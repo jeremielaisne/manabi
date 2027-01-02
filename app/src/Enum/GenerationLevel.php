@@ -1,6 +1,6 @@
 <?php
 
-namespace App\AI\LessonGeneration;
+namespace App\Enum;
 
 enum GenerationLevel: string
 {

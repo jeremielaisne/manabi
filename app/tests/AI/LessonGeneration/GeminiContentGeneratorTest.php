@@ -2,9 +2,9 @@
 
 namespace App\Tests\AI\LessonGeneration;
 
-use App\AI\ContentGenerationErrorCategory;
 use App\AI\ContentGenerationException;
 use App\AI\GeminiContentGenerator;
+use App\Enum\ContentGenerationErrorCategory;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpClient\Exception\TransportException;
@@ -15,6 +15,13 @@ use Symfony\Component\Translation\Translator;
 
 final class GeminiContentGeneratorTest extends TestCase
 {
+    private const TEST_API_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta/models/';
+    private const TEST_TIMEOUT = 180;
+    private const TEST_MAX_DURATION = 240;
+    private const TEST_MAX_RESPONSE_BYTES = 2_565_536;
+    private const TEST_MAX_ERROR_RESPONSE_BYTES = 65_536;
+    private const TEST_MAX_OUTPUT_TOKENS = 8_000;
+
     public function testBuildsGeminiGenerateContentRequestWithStructuredJsonOutput(): void
     {
         $request = null;
@@ -46,12 +53,37 @@ final class GeminiContentGeneratorTest extends TestCase
         self::assertSame(8_000, $payload['generationConfig']['maxOutputTokens']);
     }
 
+    public function testUsesInjectedGeminiApiAndRequestSettings(): void
+    {
+        $request = null;
+        $httpClient = new MockHttpClient(static function (string $method, string $url, array $options) use (&$request): MockResponse {
+            $request = [$url, $options];
+
+            return new MockResponse(self::responseBody('{}'));
+        });
+
+        $this->apiClient(
+            $httpClient,
+            apiBaseUrl: 'https://gemini.example.test/models/',
+            timeout: 31,
+            maxDuration: 47,
+            maxOutputTokens: 4321
+        )->generate('rules', 'input');
+
+        self::assertIsArray($request);
+        self::assertSame('https://gemini.example.test/models/test-model:generateContent', $request[0]);
+        self::assertSame(31.0, $request[1]['timeout']);
+        self::assertSame(47.0, $request[1]['max_duration']);
+        $payload = json_decode($request[1]['body'], true, 512, JSON_THROW_ON_ERROR);
+        self::assertSame(4321, $payload['generationConfig']['maxOutputTokens']);
+    }
+
     public function testMissingApiKeyFailsBeforeMakingAnHttpRequest(): void
     {
         $httpClient = new MockHttpClient(new MockResponse(self::responseBody('{}')));
 
         try {
-            (new GeminiContentGenerator($httpClient, '', 'test-model', self::translator()))->generate('rules', 'input');
+            $this->apiClient($httpClient, apiKey: '')->generate('rules', 'input');
             self::fail('Expected missing API key to be rejected.');
         } catch (ContentGenerationException $exception) {
             self::assertStringContainsString('GEMINI_API_KEY', $exception->getMessage());
@@ -65,7 +97,7 @@ final class GeminiContentGeneratorTest extends TestCase
         $httpClient = new MockHttpClient(new MockResponse(self::responseBody('{}')));
 
         try {
-            (new GeminiContentGenerator($httpClient, '', 'test-model', self::translator('en')))->generate('rules', 'input');
+            $this->apiClient($httpClient, apiKey: '', translator: self::translator('en'))->generate('rules', 'input');
             self::fail('Expected missing API key to be rejected.');
         } catch (ContentGenerationException $exception) {
             self::assertSame(
@@ -82,7 +114,7 @@ final class GeminiContentGeneratorTest extends TestCase
         $httpClient = new MockHttpClient(new MockResponse(self::responseBody('{}')));
 
         try {
-            (new GeminiContentGenerator($httpClient, 'test-api-key', '', self::translator()))->generate('rules', 'input');
+            $this->apiClient($httpClient, model: '')->generate('rules', 'input');
             self::fail('Expected missing model to be rejected.');
         } catch (ContentGenerationException $exception) {
             self::assertStringContainsString('GEMINI_MODEL', $exception->getMessage());
@@ -234,9 +266,60 @@ final class GeminiContentGeneratorTest extends TestCase
         $this->apiClient($httpClient)->generate('rules', 'input');
     }
 
-    private function apiClient(MockHttpClient $httpClient): GeminiContentGenerator
+    public function testConfiguredSuccessAndErrorResponseLimitsAreApplied(): void
     {
-        return new GeminiContentGenerator($httpClient, 'test-api-key', 'test-model', self::translator());
+        $oversizedSuccess = new MockHttpClient(new MockResponse('too large'));
+        try {
+            $this->apiClient($oversizedSuccess, maxResponseBytes: 1)->generate('rules', 'input');
+            self::fail('Expected the configured success response limit to be enforced.');
+        } catch (ContentGenerationException $exception) {
+            self::assertSame(ContentGenerationErrorCategory::GeminiResponse, $exception->category);
+        }
+
+        $providerError = json_encode([
+            'error' => [
+                'code' => 400,
+                'status' => 'INVALID_ARGUMENT',
+                'message' => str_repeat('x', 100),
+            ],
+        ], JSON_THROW_ON_ERROR);
+        $oversizedError = new MockHttpClient(new MockResponse($providerError, ['http_code' => 400]));
+
+        try {
+            $this->apiClient($oversizedError, maxErrorResponseBytes: 1)->generate('rules', 'input');
+            self::fail('Expected the configured error response limit to be enforced.');
+        } catch (ContentGenerationException $exception) {
+            self::assertSame(400, $exception->httpStatus);
+            self::assertNull($exception->providerErrorStatus);
+            self::assertNull($exception->providerErrorCode);
+            self::assertStringNotContainsString('INVALID_ARGUMENT', $exception->getMessage());
+        }
+    }
+
+    private function apiClient(
+        MockHttpClient $httpClient,
+        string $apiKey = 'test-api-key',
+        string $model = 'test-model',
+        ?Translator $translator = null,
+        string $apiBaseUrl = self::TEST_API_BASE_URL,
+        int $timeout = self::TEST_TIMEOUT,
+        int $maxDuration = self::TEST_MAX_DURATION,
+        int $maxResponseBytes = self::TEST_MAX_RESPONSE_BYTES,
+        int $maxErrorResponseBytes = self::TEST_MAX_ERROR_RESPONSE_BYTES,
+        int $maxOutputTokens = self::TEST_MAX_OUTPUT_TOKENS,
+    ): GeminiContentGenerator {
+        return new GeminiContentGenerator(
+            $httpClient,
+            $apiKey,
+            $model,
+            $translator ?? self::translator(),
+            $apiBaseUrl,
+            $timeout,
+            $maxDuration,
+            $maxResponseBytes,
+            $maxErrorResponseBytes,
+            $maxOutputTokens
+        );
     }
 
     private static function translator(string $locale = 'fr'): Translator

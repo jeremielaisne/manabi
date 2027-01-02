@@ -2,14 +2,14 @@
 
 namespace App\Tests\AI\LessonGeneration;
 
-use App\AI\ContentGenerationErrorCategory;
 use App\AI\ContentGenerationException;
 use App\AI\GeminiContentGenerator;
 use App\AI\LessonGeneration\GeneratedLessonJsonValidator;
-use App\AI\LessonGeneration\GenerationLevel;
 use App\AI\LessonGeneration\LessonGenerationParameters;
 use App\AI\LessonGeneration\LessonGenerationService;
 use App\Entity\Subject;
+use App\Enum\ContentGenerationErrorCategory;
+use App\Enum\GenerationLevel;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
@@ -42,7 +42,7 @@ final class LessonGenerationServiceTest extends TestCase
             ], JSON_THROW_ON_ERROR));
         });
         $service = new LessonGenerationService(
-            new GeminiContentGenerator($client, 'test-key', 'test-model', self::translator()),
+            self::generator($client, self::translator()),
             new GeneratedLessonJsonValidator(self::translator()),
             Validation::createValidatorBuilder()->enableAttributeMapping()->getValidator(),
             self::translator()
@@ -71,7 +71,7 @@ final class LessonGenerationServiceTest extends TestCase
     {
         $client = new MockHttpClient(new MockResponse('{}'));
         $service = new LessonGenerationService(
-            new GeminiContentGenerator($client, 'test-key', 'test-model', self::translator()),
+            self::generator($client, self::translator()),
             new GeneratedLessonJsonValidator(self::translator()),
             Validation::createValidatorBuilder()->enableAttributeMapping()->getValidator(),
             self::translator()
@@ -82,9 +82,44 @@ final class LessonGenerationServiceTest extends TestCase
             self::fail('Invalid parameters should be rejected.');
         } catch (ContentGenerationException $exception) {
             self::assertSame(ContentGenerationErrorCategory::ParameterValidation, $exception->category);
+            self::assertSame(
+                self::translator()->trans('lesson_generation.validation.invalid_parameters', domain: 'messages'),
+                $exception->getMessage()
+            );
         }
 
         self::assertSame(0, $client->getRequestsCount());
+    }
+
+    public function testProviderContractExceptionHasTranslatedMessageWithoutResponseContent(): void
+    {
+        $translator = self::translator('en');
+        $responseText = '{"unexpected":"generated content marker"}';
+        $client = new MockHttpClient(static fn (): MockResponse => new MockResponse(json_encode([
+            'candidates' => [[
+                'finishReason' => 'STOP',
+                'content' => ['parts' => [['text' => $responseText]]],
+            ]],
+        ], JSON_THROW_ON_ERROR)));
+        $service = new LessonGenerationService(
+            self::generator($client, $translator),
+            new GeneratedLessonJsonValidator($translator),
+            Validation::createValidatorBuilder()->enableAttributeMapping()->getValidator(),
+            $translator
+        );
+
+        try {
+            $service->generate(new LessonGenerationParameters(self::loadedSubject(), 'Theme', GenerationLevel::Beginner));
+            self::fail('Invalid provider content should be rejected.');
+        } catch (ContentGenerationException $exception) {
+            self::assertSame(ContentGenerationErrorCategory::GeminiResponse, $exception->category);
+            self::assertSame(
+                $translator->trans('lesson_generation.validation.provider_contract', domain: 'messages'),
+                $exception->getMessage()
+            );
+            self::assertStringNotContainsString('unexpected', $exception->getMessage());
+            self::assertStringNotContainsString('generated content marker', $exception->getMessage());
+        }
     }
 
     public function testPromptUsesEnglishTranslationWithDynamicValues(): void
@@ -112,7 +147,7 @@ final class LessonGenerationServiceTest extends TestCase
             ], JSON_THROW_ON_ERROR));
         });
         $service = new LessonGenerationService(
-            new GeminiContentGenerator($client, 'test-key', 'test-model', $translator),
+            self::generator($client, $translator),
             new GeneratedLessonJsonValidator($translator),
             Validation::createValidatorBuilder()->enableAttributeMapping()->getValidator(),
             $translator
@@ -164,5 +199,21 @@ final class LessonGenerationServiceTest extends TestCase
         $translator->addResource('yaml', dirname(__DIR__, 3).'/translations/messages.en.yaml', 'en', 'messages');
 
         return $translator;
+    }
+
+    private static function generator(MockHttpClient $client, Translator $translator): GeminiContentGenerator
+    {
+        return new GeminiContentGenerator(
+            $client,
+            'test-key',
+            'test-model',
+            $translator,
+            'https://generativelanguage.googleapis.com/v1beta/models/',
+            180,
+            240,
+            2_565_536,
+            65_536,
+            8_000
+        );
     }
 }

@@ -133,9 +133,12 @@ src/
 ├── Controller/
 ├── DataFixtures/
 ├── Entity/
+├── Enum/
 ├── Form/
 └── Repository/
 ```
+
+Les enums PHP du projet sont regroupées dans `src/Enum/` sous le namespace `App\Enum`. Elles représentent notamment les niveaux et catégories d’erreur de génération, ainsi que les slugs techniques des matières.
 
 ### Controllers
 
@@ -197,6 +200,8 @@ The current AI increment integrates Google Gemini `generateContent` for generati
 The authenticated `/admin/lesson-generation` form calls the service after parameter validation. After local JSON validation, the controller stores plain generated data in the session and redirects to an editable preview. Submitted edits are validated locally before the session draft is replaced. On confirmation, the lesson is persisted and the browser is redirected to its subject-scoped URL. No entity is serialized into the session. No real API call has yet been verified with a valid user key.
 
 Provider-specific HTTP concerns remain outside entities, and all provider output and user edits are validated locally. No new Doctrine entity was needed for this lesson-generation flow.
+
+Gemini's API URL, timeouts, response byte limits, and output-token limit are configured through environment variables with committed non-secret defaults in `app/.env`. Symfony injects these values into `GeminiContentGenerator`; `GEMINI_API_KEY` is supplied only by local or deployment secret configuration.
 
 The longer-term direction includes an AI tutor, learning-result analysis, identification of difficulties, and personalized revision. Those capabilities are not implemented and should be introduced incrementally when their workflows are defined.
 

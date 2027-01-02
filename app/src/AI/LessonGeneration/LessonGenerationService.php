@@ -2,9 +2,9 @@
 
 namespace App\AI\LessonGeneration;
 
-use App\AI\ContentGenerationErrorCategory;
 use App\AI\ContentGenerationException;
 use App\AI\GeminiContentGenerator;
+use App\Enum\ContentGenerationErrorCategory;
 use App\Enum\SubjectUrlSlug;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -24,7 +24,7 @@ final class LessonGenerationService
     public function generate(LessonGenerationParameters $parameters): array
     {
         if (count($this->validator->validate($parameters)) > 0) {
-            throw new ContentGenerationException('lesson_generation.validation.invalid_parameters', ContentGenerationErrorCategory::ParameterValidation);
+            throw new ContentGenerationException($this->translator->trans('lesson_generation.validation.invalid_parameters', domain: 'messages'), ContentGenerationErrorCategory::ParameterValidation);
         }
 
         $subject = $parameters->subject;
@@ -32,7 +32,7 @@ final class LessonGenerationService
         $level = $parameters->level;
 
         if (null === $subject || null === $theme || null === $level) {
-            throw new ContentGenerationException('lesson_generation.validation.incomplete_parameters', ContentGenerationErrorCategory::ParameterValidation);
+            throw new ContentGenerationException($this->translator->trans('lesson_generation.validation.incomplete_parameters', domain: 'messages'), ContentGenerationErrorCategory::ParameterValidation);
         }
 
         $instructions = $this->instructions($parameters);
@@ -43,7 +43,7 @@ final class LessonGenerationService
                 'level' => $level->value,
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
         } catch (\JsonException $exception) {
-            throw new ContentGenerationException('lesson_generation.validation.parameters_not_encodable', ContentGenerationErrorCategory::ParameterValidation, previous: $exception);
+            throw new ContentGenerationException($this->translator->trans('lesson_generation.validation.parameters_not_encodable', domain: 'messages'), ContentGenerationErrorCategory::ParameterValidation, previous: $exception);
         }
 
         try {
@@ -57,7 +57,7 @@ final class LessonGenerationService
                 ? ContentGenerationErrorCategory::JsonDecoding
                 : ContentGenerationErrorCategory::GeminiResponse;
 
-            throw new ContentGenerationException('lesson_generation.validation.provider_contract', $category, jsonDecodeFailure: $jsonDecodeFailure, jsonErrorCode: $jsonErrorCode, previous: $exception);
+            throw new ContentGenerationException($this->translator->trans('lesson_generation.validation.provider_contract', domain: 'messages'), $category, jsonDecodeFailure: $jsonDecodeFailure, jsonErrorCode: $jsonErrorCode, previous: $exception);
         }
     }
 

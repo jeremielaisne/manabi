@@ -172,7 +172,9 @@ The application has form-based authentication configured. Review `config/package
 
 Do not commit real secrets or credentials. Keep local overrides in ignored files such as `app/.env.local` or `app/.env.dev.local`. The committed `app/.env` value for `APP_SECRET` is a placeholder.
 
-Gemini configuration uses `GEMINI_API_KEY` and `GEMINI_MODEL`. The tracked `app/.env` provides empty placeholders. Create a key in Google AI Studio and copy the exact ID of the chosen available model into ignored `app/.env.local`:
+Gemini configuration uses `GEMINI_API_KEY` and `GEMINI_MODEL`. The tracked `app/.env` provides empty placeholders for these two values and non-secret defaults for the API URL, timeouts, response byte limits, and output-token limit (`GEMINI_API_BASE_URL`, `GEMINI_TIMEOUT`, `GEMINI_MAX_DURATION`, `GEMINI_MAX_RESPONSE_BYTES`, `GEMINI_MAX_ERROR_RESPONSE_BYTES`, `GEMINI_MAX_OUTPUT_TOKENS`). These operational values can be overridden through the process environment or ignored `app/.env.local`.
+
+Create a key in Google AI Studio and copy the exact ID of the chosen available model into ignored `app/.env.local`:
 
 ```dotenv
 GEMINI_API_KEY=replace_with_your_local_key

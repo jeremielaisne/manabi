@@ -2,10 +2,10 @@
 
 namespace App\Form;
 
-use App\AI\LessonGeneration\GenerationLevel;
 use App\AI\LessonGeneration\LessonGenerationContract;
 use App\AI\LessonGeneration\LessonGenerationParameters;
 use App\Entity\Subject;
+use App\Enum\GenerationLevel;
 use App\Enum\SubjectUrlSlug;
 use App\Repository\SubjectRepository;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
