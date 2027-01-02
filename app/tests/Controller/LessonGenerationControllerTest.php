@@ -378,11 +378,50 @@ final class LessonGenerationControllerTest extends WebTestCase
         self::assertResponseRedirects('/courses');
         self::assertSame(1, static::getContainer()->get(EntityManagerInterface::class)->getRepository(Course::class)->count([]));
 
-        $this->client->request('GET', '/courses/'.$course->getId().'/edit');
-        $deleteForm = $this->client->getCrawler()->filter('form[action="/courses/'.$course->getId().'"]')->form();
+        $courseList = $this->client->request('GET', '/courses?subject='.$this->subject->getId());
+        $deleteForm = $courseList->filter('form[method="post"][action="/courses/'.$course->getId().'"]')->form();
+        self::assertSelectorExists('form[method="post"] [name="_token"]');
+        self::assertSelectorExists('form[onsubmit*="confirm"]');
         $this->client->submit($deleteForm);
         self::assertResponseRedirects('/courses');
         self::assertSame(0, static::getContainer()->get(EntityManagerInterface::class)->getRepository(Course::class)->count([]));
+    }
+
+    public function testLessonCanBeDeletedOnlyWithValidCsrfAndRedirectsToItsSubject(): void
+    {
+        $course = $this->createCourse('Cours à supprimer', 'cours-a-supprimer');
+        $lessons = [];
+        foreach (['Leçon ciblée', 'Leçon à conserver'] as $index => $title) {
+            $lesson = (new Lesson())
+                ->setTitle($title)
+                ->setSlug('lecon-'.$index)
+                ->setPosition($index + 1);
+            $course->addLesson($lesson);
+            $lessons[] = $lesson;
+        }
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        foreach ($lessons as $lesson) {
+            $entityManager->persist($lesson);
+        }
+        $entityManager->flush();
+
+        $this->loginAsAdministrator();
+        $this->client->request('POST', '/english/lesson/'.$lessons[0]->getId(), ['_token' => 'invalid']);
+        self::assertResponseRedirects('/english/lesson/'.$lessons[0]->getId());
+        self::assertSame(2, $entityManager->getRepository(Lesson::class)->count([]));
+
+        $lessonPage = $this->client->request('GET', '/english/lesson/'.$lessons[0]->getId());
+        $deleteForm = $lessonPage->filter('form[method="post"][action="/english/lesson/'.$lessons[0]->getId().'"]')->form();
+        self::assertSelectorExists('form[onsubmit*="confirm"]');
+        $this->client->submit($deleteForm);
+
+        self::assertResponseRedirects('/courses/english');
+        self::assertSame(1, $entityManager->getRepository(Lesson::class)->count([]));
+        self::assertInstanceOf(
+            Lesson::class,
+            $entityManager->getRepository(Lesson::class)->findOneBy(['title' => 'Leçon à conserver'])
+        );
+        self::assertNull($entityManager->getRepository(Lesson::class)->find($lessons[0]->getId()));
     }
 
     public function testCourseListCanBeFilteredBySubject(): void
@@ -430,10 +469,25 @@ final class LessonGenerationControllerTest extends WebTestCase
         self::assertSelectorTextContains('body', 'Ce cours contient des leçons. Déplacez-les ou supprimez-les avant de supprimer le cours.');
     }
 
-    public function testCourseManagementRequiresAdministratorRole(): void
+    public function testLessonAndCourseDeletionRequireAdministratorRole(): void
     {
-        $this->client->request('GET', '/courses/new');
+        $course = $this->createCourse('Cours protégé', 'cours-protege');
+        $lesson = (new Lesson())
+            ->setTitle('Leçon protégée')
+            ->setSlug('lecon-protegee')
+            ->setPosition(1);
+        $course->addLesson($lesson);
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        $entityManager->persist($lesson);
+        $entityManager->flush();
+
+        $this->client->request('POST', '/english/lesson/'.$lesson->getId(), ['_token' => 'valid-looking-token']);
         self::assertResponseRedirects('/login');
+        self::assertSame(1, $entityManager->getRepository(Lesson::class)->count([]));
+
+        $this->client->request('POST', '/courses/'.$course->getId(), ['_token' => 'valid-looking-token']);
+        self::assertResponseRedirects('/login');
+        self::assertSame(1, $entityManager->getRepository(Course::class)->count([]));
     }
 
     public function testOldCourseGenerationUrlRemainsUnavailable(): void

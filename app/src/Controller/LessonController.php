@@ -90,20 +90,23 @@ final class LessonController extends AbstractController
     public function delete(Request $request, string $subjectSlug, Lesson $lesson, EntityManagerInterface $entityManager, TranslatorInterface $translator): Response
     {
         $this->assertLessonBelongsToSubject($lesson, $subjectSlug);
+        $lessonUrl = ['subjectSlug' => $subjectSlug, 'id' => $lesson->getId()];
 
-        if ($this->isCsrfTokenValid('delete'.$lesson->getId(), $request->getPayload()->getString('_token'))) {
-            if (!$lesson->getExercises()->isEmpty()) {
-                $this->addFlash('warning', $translator->trans('flash.lesson_has_exercises', domain: 'messages'));
-
-                return $this->redirectToRoute('app_lesson_index', [], Response::HTTP_SEE_OTHER);
-            }
-
-            $entityManager->remove($lesson);
-            $entityManager->flush();
-            $this->addFlash('success', $translator->trans('flash.lesson_deleted', domain: 'messages'));
+        if (!$this->isCsrfTokenValid('delete'.$lesson->getId(), $request->getPayload()->getString('_token'))) {
+            return $this->redirectToRoute('app_lesson_show', $lessonUrl, Response::HTTP_SEE_OTHER);
         }
 
-        return $this->redirectToRoute('app_lesson_index', [], Response::HTTP_SEE_OTHER);
+        if (!$lesson->getExercises()->isEmpty()) {
+            $this->addFlash('warning', $translator->trans('flash.lesson_has_exercises', domain: 'messages'));
+
+            return $this->redirectToRoute('app_lesson_show', $lessonUrl, Response::HTTP_SEE_OTHER);
+        }
+
+        $entityManager->remove($lesson);
+        $entityManager->flush();
+        $this->addFlash('success', $translator->trans('flash.lesson_deleted', domain: 'messages'));
+
+        return $this->redirectToRoute('app_learning_space_lessons', ['slug' => $subjectSlug], Response::HTTP_SEE_OTHER);
     }
 
     private function assertLessonBelongsToSubject(Lesson $lesson, string $subjectSlug): Course

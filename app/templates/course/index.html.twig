@@ -35,6 +35,9 @@
                         <a href="{{ path('app_learning_space_lessons', {slug: subject_route_slugs[course.subject.id]}) }}">{{ 'course.lessons'|trans }}</a>
                     {% endif %}
                     <a href="{{ path('app_course_edit', {'id': course.id}) }}">{{ 'course.edit'|trans }}</a>
+                    {% if is_granted('ROLE_ADMIN') %}
+                        {{ include('course/_delete_form.html.twig') }}
+                    {% endif %}
                 </td>
             </tr>
         {% else %}

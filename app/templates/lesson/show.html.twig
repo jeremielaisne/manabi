@@ -20,6 +20,11 @@
             <span class="subject-domain">{{ subject_domain_name }}</span>
             <h1>{{ lesson.title }}</h1>
             <p>{{ 'lesson.number'|trans({'%position%': lesson.position}) }} · {{ course.title }}</p>
+            {% if is_granted('ROLE_ADMIN') %}
+                <div class="lesson-admin-actions">
+                    {{ include('lesson/_delete_form.html.twig') }}
+                </div>
+            {% endif %}
         </div>
 
         <div class="lesson-sections">
